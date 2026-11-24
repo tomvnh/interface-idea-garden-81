@@ -50,9 +50,9 @@ function LotPanel({ dossierId, nom, lot, lotNom }: { dossierId: string; nom: str
     const o = OFFRES_LOT2.find((x) => x.st === st)!;
     commit(dossierId, `Offre ${st} retenue pour le lot ${lot} : prix reportés dans le bordereau.`, (ls) => ls.map((l) => {
       const p = o.prix[l.id]; if (l.lot !== lot || p == null) return l;
-      return { ...l, pu: p, st: p, fourniture: 0, heures: 0, source: `Offre ${st}, 02/2027`, sourceDate: "02/2027", conf: "vert" };
+      return { ...l, pu: p, st: p, fourniture: 0, heures: 0, source: `Offre ${st}, 01/2027`, sourceDate: "01/2027", conf: "vert" };
     }));
-    setRetenu(st); toast.success(`Offre ${st} retenue, bordereau mis à jour`);
+    setRetenu(st); toast.success("Prix reportés dans le bordereau", { description: `Offre ${st} retenue pour le lot ${lot}` });
   };
 
   return (
@@ -73,7 +73,7 @@ function LotPanel({ dossierId, nom, lot, lotNom }: { dossierId: string; nom: str
           <Button size="sm" className="w-full" disabled={!!d.sent} onClick={() => { setDrafts((x) => x.map((y) => (y.id === d.id ? { ...y, sent: nowStr() } : y))); toast.success(`Demande envoyée à ${d.to}`); }}><Send className="h-4 w-4" />{d.sent ? "Envoyé" : "Envoyer"}</Button>
         </div>))}</div>}
       <div>
-        <div className="mb-2 text-sm font-medium">3. Comparatif des offres</div>
+        <div className="mb-2 text-sm font-medium">Comparatif des offres – Lot {lot} {lotNom}</div>
         <div className="overflow-x-auto rounded-lg border">
           <table className="w-full text-sm">
             <thead className="bg-secondary text-xs"><tr><th className="px-3 py-2 text-left">Ligne du métré</th><th className="px-3 text-right">Qté</th>{OFFRES_LOT2.map((o) => <th key={o.st} className="px-3 py-2 text-right"><div>{o.st}</div><div className="mt-1 flex flex-wrap justify-end gap-1">{o.alertes.map((a) => <Badge key={a} variant={a === "Ligne non chiffrée" ? "bad" : "warn"}>{a}</Badge>)}</div></th>)}</tr></thead>
@@ -83,6 +83,7 @@ function LotPanel({ dossierId, nom, lot, lotNom }: { dossierId: string; nom: str
                   {OFFRES_LOT2.map((o) => { const p = o.prix[l.id]; return <td key={o.st} className={`px-3 text-right tabular-nums ${p === min ? "bg-ok/10 font-medium" : ""}`}>{p == null ? <Badge variant="bad">Ligne non chiffrée</Badge> : <>{fmtEur(p)}{p !== min && <span className="ml-1.5 text-xs text-warn">+{(((p - min) / min) * 100).toFixed(1).replace(".", ",")} %</span>}</>}</td>; })}
                 </tr>); })}
               <tr className="border-t bg-secondary/50 font-semibold"><td className="px-3 py-2" colSpan={2}>Total</td>{totals.map((t, i) => <td key={i} className="px-3 text-right tabular-nums">{fmtEur(t)}</td>)}</tr>
+              <tr className="border-t text-xs"><td className="px-3 py-2 text-muted-foreground" colSpan={2}>Écart vs offre la moins chère</td>{totals.map((t, i) => { const m = Math.min(...totals); return <td key={i} className="px-3 text-right tabular-nums">{t === m ? <Badge variant="ok">Moins chère</Badge> : <span className="text-warn">+{(((t - m) / m) * 100).toFixed(1).replace(".", ",")} %</span>}</td>; })}</tr>
               <tr className="border-t"><td colSpan={2} />{OFFRES_LOT2.map((o) => <td key={o.st} className="px-3 py-2 text-right">{retenu === o.st ? <Badge variant="ok"><Award className="mr-1 h-3 w-3" />Offre retenue</Badge> : <Button size="sm" variant="outline" onClick={() => retenir(o.st)}>Retenir cette offre</Button>}</td>)}</tr>
             </tbody>
           </table>
