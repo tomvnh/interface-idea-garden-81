@@ -11,7 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { AGENTS, CONDITIONS_DEREY, DOSSIERS } from "@/data/mock";
+import { AGENTS, DOSSIERS } from "@/data/mock";
 import { sleep } from "@/components/dossier/bits";
 
 export const Route = createFileRoute("/agents/$id")({
@@ -45,21 +45,12 @@ function Page() {
         </div>
         <div className="space-y-4">
           <div className="text-sm font-medium">Règles</div>
-          {a.id === "commandes" ? (
-            <div className="space-y-3 rounded-lg border bg-background p-4 text-sm">
-              <div className="flex items-center justify-between gap-3"><span>Conditions de paiement par défaut</span><Input defaultValue={CONDITIONS_DEREY.paiement} className="h-8 w-48" /></div>
-              <div className="flex items-center justify-between"><span>Durée de validité d'une offre</span><div className="flex items-center gap-1"><Input defaultValue={CONDITIONS_DEREY.validiteOffre} className="h-8 w-16 text-right" /><span className="text-muted-foreground">jours</span></div></div>
-              <div className="flex items-center justify-between"><span>Retenue de garantie</span><div className="flex items-center gap-1"><Input defaultValue={CONDITIONS_DEREY.retenue} className="h-8 w-16 text-right" /><span className="text-muted-foreground">%</span></div></div>
-              <div className="flex items-center justify-between"><span>Acompte accepté</span><div className="flex items-center gap-1"><Input defaultValue={CONDITIONS_DEREY.acompte} className="h-8 w-16 text-right" /><span className="text-muted-foreground">%</span></div></div>
-            </div>
-          ) : <>
           <MargesTable /><TauxTable />
           <div className="rounded-lg border bg-background p-4 text-sm"><div className="flex items-center justify-between"><span>Âge maximal d'un prix</span><div className="flex items-center gap-1"><Input defaultValue={18} className="h-8 w-16 text-right" /><span className="text-muted-foreground">mois</span></div></div></div>
           <div className="space-y-5 rounded-lg border bg-background p-4 text-sm">
             <div><div className="mb-2 flex justify-between"><span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-ok" />Seuil de confiance vert</span><b>{vert[0]} %</b></div><Slider value={vert} onValueChange={setVert} min={50} max={100} /></div>
             <div><div className="mb-2 flex justify-between"><span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-warn" />Seuil de confiance orange</span><b>{orange[0]} %</b></div><Slider value={orange} onValueChange={setOrange} min={20} max={90} /></div>
           </div>
-          </>}
         </div>
       </div>
       <Dialog open={open} onOpenChange={setOpen}>

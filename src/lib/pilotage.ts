@@ -1,4 +1,4 @@
-import { CONDITIONS_DEREY, PILOTAGE_TODAY, type Chantier, type Commande, type DevisHist, type LigneCommande, type LotChantier, type OffreRetenue, type TypeCommande } from "@/data/mock";
+import { PILOTAGE_TODAY, type Chantier, type Commande, type DevisHist, type LotChantier } from "@/data/mock";
 import { fmtDate } from "@/lib/format";
 
 export type Couleur = "vert" | "orange" | "rouge";
@@ -17,8 +17,8 @@ export function couleurMarge(prevuePct: number, projeteePct: number): Couleur {
 }
 
 export function lotCalc(chantierId: string, lot: LotChantier, commandes: Commande[]) {
-  const cmds = commandes.filter((c) => c.chantierId === chantierId && c.lot === lot.nom && compteDansEngage(c));
-  const engage = cmds.reduce((a, c) => a + montantCommande(c), 0);
+  const cmds = commandes.filter((c) => c.chantierId === chantierId && c.lot === lot.nom);
+  const engage = cmds.reduce((a, c) => a + c.montant, 0);
   const reste = lot.cloture ? 0 : Math.max(lot.prevu - engage, 0);
   const projete = engage + reste;
   const statut: StatutLot = lot.cloture ? "Clôturé" : engage === 0 ? "Non commandé" : "En cours";
@@ -64,37 +64,4 @@ export function parMois(h: DevisHist[], today: Date = PILOTAGE_TODAY) {
     const t = tauxReussite(m);
     return { mois: `${MOIS[d.getUTCMonth()]} ${String(d.getUTCFullYear()).slice(2)}`, gagnes: t.montantGagne, perdus: m.filter((x) => x.issue === "perdu").reduce((a, x) => a + x.montant, 0), taux: Math.round(t.nb) };
   });
-}
-
-/* ───────────── Commandes ───────────── */
-
-export const totalLignes = (ls: LigneCommande[]) => Math.round(ls.reduce((a, l) => a + l.qte * l.pu, 0) * 100) / 100;
-export const montantCommande = (c: Pick<Commande, "lignes">) => totalLignes(c.lignes);
-/** Seules les commandes Envoyée et Confirmée comptent dans l'engagé. */
-export const compteDansEngage = (c: Pick<Commande, "statut">) => c.statut !== "Brouillon";
-
-/** Sous-traitance : TVA autoliquidée ; fournitures : TVA 21 %. */
-export function tvaCommande(type: TypeCommande, ht: number) {
-  return type === "Sous-traitance" ? { label: "TVA : autoliquidation", tva: 0, ttc: ht } : { label: "TVA 21 %", tva: Math.round(ht * 21) / 100, ttc: Math.round(ht * 121) / 100 };
-}
-
-export function finValidite(dateOffre: string, jours = CONDITIONS_DEREY.validiteOffre) {
-  const d = new Date(dateOffre); d.setUTCDate(d.getUTCDate() + jours); return d;
-}
-export const offreExpiree = (dateOffre: string, today: Date = PILOTAGE_TODAY, jours = CONDITIONS_DEREY.validiteOffre) => finValidite(dateOffre, jours).getTime() < today.getTime();
-
-export const ecartPct = (nouveau: number, ancien: number) => (ancien ? (nouveau / ancien - 1) * 100 : 0);
-export const fmtEcart = (p: number) => `${p >= 0 ? "+" : "−"}${Math.abs(p).toLocaleString("fr-BE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`;
-
-/** Points à vérifier produits par l'agent « Commandes » : il signale, il ne corrige pas. */
-export function pointsAVerifier(p: { offre: OffreRetenue | null; reconsultee: boolean; lignes: LigneCommande[]; paiement: string; today?: Date }) {
-  const out: string[] = [];
-  const { offre } = p;
-  if (offre && !p.reconsultee && offreExpiree(offre.date, p.today)) out.push(`Offre du ${fmtDate(offre.date)} hors validité (${CONDITIONS_DEREY.validiteOffre} jours) : faire confirmer les prix par écrit`);
-  if (offre && offre.acompte > CONDITIONS_DEREY.acompte) out.push(`L'offre prévoit un acompte de ${offre.acompte} % à la commande, alors que les conditions Derey n'en prévoient pas`);
-  p.lignes.forEach((l, i) => { if (l.metreQte != null && l.metreQte !== l.qte) out.push(`Ligne ${i + 1} : quantité de l'offre (${l.qte}) différente du métré (${l.metreQte})`); });
-  if (offre?.transportNonCompris) out.push("Transport non compris dans l'offre");
-  if (p.paiement.trim() !== CONDITIONS_DEREY.paiement) out.push(`Conditions de paiement modifiées : « ${p.paiement} » au lieu de « ${CONDITIONS_DEREY.paiement} »`);
-  if (p.lignes.some((l) => l.qte <= 0)) out.push("Une ligne a une quantité nulle");
-  return out;
 }
