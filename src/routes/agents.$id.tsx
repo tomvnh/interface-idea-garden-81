@@ -3,7 +3,7 @@ import { useState } from "react";
 import { ArrowLeft, FlaskConical, RotateCcw, Save, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/AppShell";
-import { MargesTable, TauxTable } from "@/components/Rules";
+import { CommandesRules, MargesTable, TauxTable } from "@/components/Rules";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
@@ -45,7 +45,7 @@ function Page() {
         </div>
         <div className="space-y-4">
           <div className="text-sm font-medium">Règles</div>
-          <MargesTable /><TauxTable />
+          {a.id === "commandes" ? <CommandesRules /> : <><MargesTable /><TauxTable /></>}
           <div className="rounded-lg border bg-background p-4 text-sm"><div className="flex items-center justify-between"><span>Âge maximal d'un prix</span><div className="flex items-center gap-1"><Input defaultValue={18} className="h-8 w-16 text-right" /><span className="text-muted-foreground">mois</span></div></div></div>
           <div className="space-y-5 rounded-lg border bg-background p-4 text-sm">
             <div><div className="mb-2 flex justify-between"><span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-ok" />Seuil de confiance vert</span><b>{vert[0]} %</b></div><Slider value={vert} onValueChange={setVert} min={50} max={100} /></div>

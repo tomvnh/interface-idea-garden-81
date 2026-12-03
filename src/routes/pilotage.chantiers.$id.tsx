@@ -1,8 +1,8 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { AlertTriangle, ArrowLeft, CheckCircle2, ExternalLink, Lock, X } from "lucide-react";
 import { PageHeader } from "@/components/AppShell";
-import { Bar, Kpi, Section, TD, TDR, TH, THR, TXT, pct } from "@/components/pilotage/ui";
+import { Bar, CMD_VARIANT, Kpi, Section, TD, TDR, TH, THR, TXT, pct } from "@/components/pilotage/ui";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { IMPORT_COMPTA, USERS } from "@/data/mock";
@@ -23,6 +23,9 @@ function ChantierPage() {
   const commandes = useStore((s) => s.commandes);
   const hasDossier = useStore((s) => s.dossiers.some((d) => d.id === ch?.dossierId));
   const [lot, setLot] = useState<string | null>(null);
+  const nav = useNavigate();
+  const lien = ch?.dossierId && hasDossier ? ch.dossierId : null;
+  const ouvrir = (cmd?: string) => { if (lien) void nav({ to: "/dossiers/$id", params: { id: lien }, search: cmd ? { tab: "commandes", cmd } : { tab: "commandes" } }); };
   if (!ch) return <div className="p-8"><p className="text-muted-foreground">Chantier introuvable.</p><Link to="/pilotage" className="mt-2 inline-block text-sm text-primary">Retour au pilotage</Link></div>;
   const k = chantierCalc(ch, commandes);
   const gest = USERS.find((u) => u.id === ch.gestionnaire);
@@ -34,8 +37,8 @@ function ChantierPage() {
         actions={<>
           <Badge variant="secondary"><Lock className="mr-1 h-3 w-3" />Prix figés le {fmtDate(ch.figeLe)}</Badge>
           {ch.dossierId && hasDossier
-            ? <Button variant="outline" asChild><Link to="/dossiers/$id" params={{ id: ch.dossierId }} search={{ tab: "bordereau" }}><ExternalLink className="h-4 w-4" />Voir le dossier de devis</Link></Button>
-            : <Button variant="outline" disabled title="Dossier archivé"><ExternalLink className="h-4 w-4" />Voir le dossier de devis</Button>}
+            ? <Button variant="outline" asChild><Link to="/dossiers/$id" params={{ id: ch.dossierId }} search={{ tab: "commandes" }}><ExternalLink className="h-4 w-4" />Ouvrir le dossier</Link></Button>
+            : <Button variant="outline" disabled title="Dossier archivé"><ExternalLink className="h-4 w-4" />Ouvrir le dossier</Button>}
         </>} />
       <div className="space-y-5 px-8 py-5">
         <div className="grid grid-cols-4 gap-3">
@@ -48,7 +51,7 @@ function ChantierPage() {
           <div className="min-w-0">
             <Section title="Suivi par lot" right={<span className="text-xs text-muted-foreground">Cliquez sur un lot pour filtrer les commandes</span>}>
               <div className="overflow-x-auto"><table className="w-full text-sm">
-                <thead className="border-b bg-secondary/40"><tr><th className={TH}>Lot</th><th className={THR}>Prévu</th><th className={THR}>Engagé</th><th className={TH}>% engagé</th><th className={THR}>Réalisé</th><th className={THR}>Reste à engager</th><th className={THR}>Coût projeté</th><th className={THR}>Écart</th><th className={TH}>Statut</th></tr></thead>
+                <thead className="border-b bg-secondary/40"><tr><th className={TH}>Lot</th><th className={THR}>Prévu</th><th className={THR}>Engagé</th><th className={TH}>% engagé</th><th className={THR}>Réalisé</th><th className={THR}>Reste à engager</th><th className={THR}>Coût projeté</th><th className={THR}>Écart</th><th className={TH}>Statut</th><th className={TH}>Commande</th></tr></thead>
                 <tbody>
                   {k.lots.map((l) => (
                     <tr key={l.nom} onClick={() => setLot(lot === l.nom ? null : l.nom)} className={`cursor-pointer border-b hover:bg-accent/40 ${lot === l.nom ? "bg-accent/60" : ""}`}>
@@ -56,12 +59,14 @@ function ChantierPage() {
                       <td className={TD}><Bar value={l.pctEngage} /></td><td className={TDR}>{fmtEur(l.realise)}</td><td className={TDR}>{fmtEur(l.reste)}</td><td className={TDR}>{fmtEur(l.projete)}</td>
                       <td className={`${TDR} ${l.ecart > 0 ? "font-medium text-bad" : l.ecart < 0 ? "text-ok" : "text-muted-foreground"}`}>{l.ecart > 0 ? "+" : ""}{fmtEur(l.ecart)}</td>
                       <td className={TD}><Badge variant={STATUT_VARIANT[l.statut]} className="whitespace-nowrap">{l.statut}</Badge></td>
+                      <td className={TD}>{(() => { const lc = commandes.filter((c) => c.chantierId === ch.id && c.lot === l.nom); return lc.length === 0 ? <span className="whitespace-nowrap text-xs text-muted-foreground">Non commandé</span>
+                        : <div className="flex flex-col gap-1">{lc.map((c) => <button key={c.id} type="button" onClick={(e) => { e.stopPropagation(); ouvrir(c.id); }} className="flex items-center gap-1.5 whitespace-nowrap text-xs hover:underline"><span className="font-mono">{c.num}</span><Badge variant={CMD_VARIANT[c.statut]}>{c.statut}</Badge></button>)}</div>; })()}</td>
                     </tr>
                   ))}
                   <tr className="bg-secondary/40 font-semibold">
                     <td className={TD}>Total</td><td className={TDR}>{fmtEur(k.prevu)}</td><td className={TDR}>{fmtEur(k.engage)}</td><td className={TD}><Bar value={k.prevu ? (k.engage / k.prevu) * 100 : 0} /></td>
                     <td className={TDR}>{fmtEur(k.realise)}</td><td className={TDR}>{fmtEur(k.reste)}</td><td className={TDR}>{fmtEur(k.projete)}</td>
-                    <td className={`${TDR} ${k.projete - k.prevu > 0 ? "text-bad" : "text-ok"}`}>{k.projete - k.prevu > 0 ? "+" : ""}{fmtEur(k.projete - k.prevu)}</td><td />
+                    <td className={`${TDR} ${k.projete - k.prevu > 0 ? "text-bad" : "text-ok"}`}>{k.projete - k.prevu > 0 ? "+" : ""}{fmtEur(k.projete - k.prevu)}</td><td /><td />
                   </tr>
                 </tbody>
               </table></div>
@@ -73,12 +78,12 @@ function ChantierPage() {
               : <ul className="space-y-2 p-3">{k.alertes.map((a) => <li key={a} className="flex gap-2 rounded-md border-l-4 border-l-warn bg-warn/10 px-3 py-2 text-sm"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warn" />{a}</li>)}</ul>}
           </Section>
         </div>
-        <Section title={lot ? `Commandes · ${lot}` : "Commandes"} right={lot && <Button variant="ghost" size="sm" onClick={() => setLot(null)}><X className="h-3.5 w-3.5" />Tous les lots</Button>}>
+        <Section title={lot ? `Commandes · ${lot}` : "Commandes"} right={<div className="flex items-center gap-1">{lot && <Button variant="ghost" size="sm" onClick={() => setLot(null)}><X className="h-3.5 w-3.5" />Tous les lots</Button>}<Button variant="outline" size="sm" disabled={!lien} onClick={() => ouvrir()}><ExternalLink className="h-3.5 w-3.5" />Gérer les commandes</Button></div>}>
           {cmds.length === 0 ? <div className="px-4 py-6 text-center text-sm text-muted-foreground">Aucune commande{lot ? " pour ce lot" : " pour l'instant"}.</div> : (
             <div className="overflow-x-auto"><table className="w-full text-sm">
               <thead className="border-b bg-secondary/40"><tr><th className={TH}>N° de commande</th><th className={TH}>Date</th><th className={TH}>Sous-traitant ou fournisseur</th><th className={TH}>Lot</th><th className={THR}>Montant HTVA</th><th className={TH}>Statut</th></tr></thead>
               <tbody>{cmds.map((c) => (
-                <tr key={c.id} className="border-b last:border-0"><td className={`${TD} font-mono text-xs`}>{c.num}</td><td className={`${TD} tabular-nums`}>{fmtDate(c.date)}</td><td className={TD}>{c.fournisseur}</td><td className={TD}>{c.lot}</td><td className={TDR}>{fmtEur(c.montant)}</td><td className={TD}><Badge variant={c.statut === "Confirmée" ? "ok" : "warn"}>{c.statut}</Badge></td></tr>
+                <tr key={c.id} onClick={() => ouvrir(c.id)} className="cursor-pointer border-b last:border-0 hover:bg-accent/40"><td className={`${TD} font-mono text-xs`}>{c.num}</td><td className={`${TD} tabular-nums`}>{fmtDate(c.date)}</td><td className={TD}>{c.fournisseur}</td><td className={TD}>{c.lot}</td><td className={TDR}>{fmtEur(c.montant)}</td><td className={TD}><Badge variant={CMD_VARIANT[c.statut]}>{c.statut}</Badge></td></tr>
               ))}</tbody>
             </table></div>
           )}

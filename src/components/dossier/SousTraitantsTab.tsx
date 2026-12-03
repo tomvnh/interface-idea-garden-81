@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { Award, Mail, Paperclip, Send, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
@@ -36,7 +37,9 @@ function LotPanel({ dossierId, nom, lot, lotNom }: { dossierId: string; nom: str
   const [drafts, setDrafts] = useState<{ id: string; to: string; email: string; sujet: string; corps: string; sent?: string }[]>([]);
   const lines = useLines(dossierId).filter((l) => l.lot === lot);
   const commit = useStore((s) => s.commit);
-  const [retenu, setRetenu] = useState<string | null>(null);
+  const gagne = useStore((s) => s.dossiers.find((d) => d.id === dossierId)?.statut === "gagne");
+  const offreChantier = useStore((s) => { const ch = s.chantiers.find((c) => c.dossierId === dossierId); return ch ? s.offres.find((o) => o.chantierId === ch.id && o.lot === lotNom)?.fournisseur : undefined; });
+  const [retenu, setRetenu] = useState<string | null>(gagne && offreChantier && OFFRES_LOT2.some((o) => o.st === offreChantier) ? offreChantier : null);
 
   const prepare = async () => {
     setLoading(true); setDrafts([]); await sleep(1300);
@@ -84,7 +87,9 @@ function LotPanel({ dossierId, nom, lot, lotNom }: { dossierId: string; nom: str
                 </tr>); })}
               <tr className="border-t bg-secondary/50 font-semibold"><td className="px-3 py-2" colSpan={2}>Total</td>{totals.map((t, i) => <td key={i} className="px-3 text-right tabular-nums">{fmtEur(t)}</td>)}</tr>
               <tr className="border-t text-xs"><td className="px-3 py-2 text-muted-foreground" colSpan={2}>Écart vs offre la moins chère</td>{totals.map((t, i) => { const m = Math.min(...totals); return <td key={i} className="px-3 text-right tabular-nums">{t === m ? <Badge variant="ok">Moins chère</Badge> : <span className="text-warn">+{(((t - m) / m) * 100).toFixed(1).replace(".", ",")} %</span>}</td>; })}</tr>
-              <tr className="border-t"><td colSpan={2} />{OFFRES_LOT2.map((o) => <td key={o.st} className="px-3 py-2 text-right">{retenu === o.st ? <Badge variant="ok"><Award className="mr-1 h-3 w-3" />Offre retenue</Badge> : <Button size="sm" variant="outline" onClick={() => retenir(o.st)}>Retenir cette offre</Button>}</td>)}</tr>
+              <tr className="border-t"><td colSpan={2} />{OFFRES_LOT2.map((o) => <td key={o.st} className="px-3 py-2 text-right">{retenu === o.st ? <div className="flex flex-col items-end gap-1"><Badge variant="ok"><Award className="mr-1 h-3 w-3" />Offre retenue</Badge>{gagne
+                ? <Link to="/dossiers/$id" params={{ id: dossierId }} search={{ tab: "commandes", lot: lotNom }} className="text-xs font-medium text-primary hover:underline">Préparer la commande</Link>
+                : <span className="text-[11px] font-normal text-muted-foreground">Sera proposée à la commande si le chantier est gagné</span>}</div> : <Button size="sm" variant="outline" onClick={() => retenir(o.st)}>Retenir cette offre</Button>}</td>)}</tr>
             </tbody>
           </table>
         </div>

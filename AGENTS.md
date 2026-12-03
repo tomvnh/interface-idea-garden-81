@@ -31,3 +31,4 @@ use the editor.
 
 ## Project rules
 - Pilotage figures (engagé, reste, coût projeté, marges, couleurs, alertes) are computed only in `src/lib/pilotage.ts` from chantiers + commandes; pages never store derived values — keeps every screen consistent and testable.
+- Purchase-order rules (what counts as engagé, offer validity, lots à commander, numbering, agent check points) live in `src/lib/commandes.ts`; actions happen in the dossier's Commandes tab, Pilotage stays read-only — one place to test, one place to act.

@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { CHANTIERS, COMMANDES, DEVIS_HIST, DOSSIERS, LOTS, METRE, MONTANTS_DOSSIERS, PILOTAGE_TODAY, type Chantier, type Commande, type DevisHist, type Dossier, type Etape, type Line } from "@/data/mock";
+import { CHANTIERS, COMMANDES, DEVIS_HIST, DOSSIERS, LOTS, METRE, MONTANTS_DOSSIERS, OFFRES_RETENUES, PILOTAGE_TODAY, offresPour, type Chantier, type Commande, type OffreRetenue, type StatutCommande, type DevisHist, type Dossier, type Etape, type Line } from "@/data/mock";
 import { nowStr } from "@/lib/format";
 
 export interface Change { id: string; summary: string; at: string; prev: Line[]; undone?: boolean }
@@ -20,6 +20,10 @@ interface State {
   chantiers: Chantier[];
   commandes: Commande[];
   devisHist: DevisHist[];
+  offres: OffreRetenue[];
+  /** Crée ou met à jour un bon de commande. */
+  saveCommande: (c: Commande) => void;
+  setStatutCommande: (id: string, statut: StatutCommande) => void;
   /** Marque un devis gagné : crée le chantier avec ses prix figés, renvoie son id. */
   markWon: (id: string) => string | null;
   markLost: (id: string) => void;
@@ -56,6 +60,9 @@ export const useStore = create<State>((set, get) => ({
   chantiers: CHANTIERS,
   commandes: COMMANDES,
   devisHist: DEVIS_HIST,
+  offres: OFFRES_RETENUES,
+  saveCommande: (c) => set((s) => ({ commandes: s.commandes.some((x) => x.id === c.id) ? s.commandes.map((x) => (x.id === c.id ? c : x)) : [...s.commandes, c] })),
+  setStatutCommande: (id, statut) => set((s) => ({ commandes: s.commandes.map((c) => (c.id === id ? { ...c, statut } : c)) })),
   markWon: (id) => {
     const d = get().dossiers.find((x) => x.id === id);
     if (!d) return null;
@@ -66,10 +73,11 @@ export const useStore = create<State>((set, get) => ({
     }).filter((l) => l.prevu > 0);
     const chId = "ch-" + d.id;
     const today = PILOTAGE_TODAY.toISOString().slice(0, 10);
-    const ch: Chantier = { id: chId, nom: d.nom, architecte: d.architecte, gestionnaire: d.resp, demarrage: isoPlus(66), figeLe: today, dossierId: d.id, lots };
+    const ch: Chantier = { id: chId, nom: d.nom, architecte: d.architecte, gestionnaire: d.resp, demarrage: isoPlus(66), figeLe: today, adresse: `${d.nom} 1, 7000 Mons`, dossierId: d.id, lots };
     set((s) => ({
       dossiers: s.dossiers.map((x) => (x.id === id ? { ...x, statut: "gagne" } : x)),
       chantiers: [...s.chantiers.filter((c) => c.id !== chId), ch],
+      offres: [...s.offres.filter((o) => o.chantierId !== chId), ...offresPour(ch)],
       devisHist: [...s.devisHist, { id: "w-" + d.id, nom: d.nom, architecte: d.architecte, resp: d.resp, date: today, montant: lots.reduce((a, l) => a + l.vente, 0), issue: "gagne" }],
     }));
     return chId;

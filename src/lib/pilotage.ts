@@ -1,5 +1,6 @@
 import { PILOTAGE_TODAY, type Chantier, type Commande, type DevisHist, type LotChantier } from "@/data/mock";
 import { fmtDate } from "@/lib/format";
+import { compteDansEngage } from "@/lib/commandes";
 
 export type Couleur = "vert" | "orange" | "rouge";
 export type Periode = "3m" | "12m" | "ytd";
@@ -17,7 +18,7 @@ export function couleurMarge(prevuePct: number, projeteePct: number): Couleur {
 }
 
 export function lotCalc(chantierId: string, lot: LotChantier, commandes: Commande[]) {
-  const cmds = commandes.filter((c) => c.chantierId === chantierId && c.lot === lot.nom);
+  const cmds = commandes.filter((c) => c.chantierId === chantierId && c.lot === lot.nom && compteDansEngage(c));
   const engage = cmds.reduce((a, c) => a + c.montant, 0);
   const reste = lot.cloture ? 0 : Math.max(lot.prevu - engage, 0);
   const projete = engage + reste;

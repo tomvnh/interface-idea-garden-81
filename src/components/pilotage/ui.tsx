@@ -40,3 +40,5 @@ export const TH = "px-3 py-2 text-left text-xs font-medium text-muted-foreground
 export const THR = "whitespace-nowrap px-3 py-2 text-right text-xs font-medium text-muted-foreground";
 export const TD = "px-3 py-2.5";
 export const TDR = "whitespace-nowrap px-3 py-2.5 text-right tabular-nums";
+
+export const CMD_VARIANT: Record<"Brouillon" | "Envoyée" | "Confirmée", "secondary" | "warn" | "ok"> = { Brouillon: "secondary", Envoyée: "warn", Confirmée: "ok" };

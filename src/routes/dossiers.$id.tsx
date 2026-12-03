@@ -1,6 +1,7 @@
 import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { ArrowLeft, CalendarDays, Sparkles } from "lucide-react";
+import { ArrowLeft, CalendarDays, Sparkles, Trophy } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -11,27 +12,40 @@ import { PointsTab } from "@/components/dossier/PointsTab";
 import { BordereauTab } from "@/components/dossier/BordereauTab";
 import { SousTraitantsTab } from "@/components/dossier/SousTraitantsTab";
 import { ExportTab } from "@/components/dossier/ExportTab";
+import { CommandesTab } from "@/components/dossier/CommandesTab";
+import type { Cible } from "@/components/dossier/CommandePanel";
+import { chantierCalc } from "@/lib/pilotage";
 import { ETAPES, USERS, type Etape } from "@/data/mock";
 import { stats, useLines, useStore } from "@/lib/store";
 import { fmtDate, fmtEur } from "@/lib/format";
 
-const TABS = ["documents", "points", "bordereau", "sous-traitants", "export"] as const;
+const TABS = ["documents", "points", "bordereau", "sous-traitants", "export", "commandes"] as const;
 type Tab = (typeof TABS)[number];
 
 export const Route = createFileRoute("/dossiers/$id")({
-  validateSearch: (s: Record<string, unknown>): { tab?: Tab } => (TABS.includes(s["tab"] as Tab) ? { tab: s["tab"] as Tab } : {}),
+  validateSearch: (s: Record<string, unknown>): { tab?: Tab; lot?: string; cmd?: string; fourn?: string } => ({
+    ...(TABS.includes(s["tab"] as Tab) ? { tab: s["tab"] as Tab } : {}),
+    ...(typeof s["lot"] === "string" ? { lot: s["lot"] } : {}),
+    ...(typeof s["cmd"] === "string" ? { cmd: s["cmd"] } : {}),
+    ...(s["fourn"] != null ? { fourn: String(s["fourn"]) } : {}),
+  }),
   head: () => ({ meta: [{ title: "Dossier · Chiffrage Derey" }, { name: "description", content: "Fiche dossier : documents, points d'attention, bordereau et offres." }, { property: "og:title", content: "Dossier · Chiffrage Derey" }, { property: "og:description", content: "Fiche dossier : documents, points d'attention, bordereau et offres." }] }),
   component: DossierPage,
 });
 
 function DossierPage() {
   const { id } = Route.useParams();
-  const { tab = "bordereau" } = Route.useSearch();
+  const { tab = "bordereau", lot, cmd, fourn } = Route.useSearch();
   const nav = useNavigate({ from: Route.fullPath });
   const d = useStore((s) => s.dossiers.find((x) => x.id === id));
   const patch = useStore((s) => s.patchDossier);
   const lines = useLines(id);
   const st = stats(lines);
+  const ch = useStore((s) => s.chantiers.find((c) => c.dossierId === id));
+  const commandes = useStore((s) => s.commandes);
+  const fige = d?.sansMetre && ch ? chantierCalc(ch, commandes) : null;
+  const cible: Cible | null = cmd ? { kind: "cmd", id: cmd } : fourn != null ? { kind: "fourniture", lot } : lot ? { kind: "lot", lot } : null;
+  const setCible = (c: Cible | null) => nav({ search: { tab: "commandes", ...(c?.kind === "cmd" ? { cmd: c.id } : c?.kind === "lot" ? { lot: c.lot } : c?.kind === "fourniture" ? { fourn: "1", ...(c.lot ? { lot: c.lot } : {}) } : {}) } });
 
   useEffect(() => {
     if (!d?.analysing) return;
@@ -53,21 +67,26 @@ function DossierPage() {
               <span>{d.architecte}</span>
               <span className="flex items-center gap-1"><CalendarDays className="h-4 w-4" />Remise le {fmtDate(d.remise)}</span>
               <span className="flex items-center gap-1.5"><AppShellAvatar i={d.resp} />{resp?.nom}</span>
-              <Select value={d.etape} onValueChange={(v) => { patch(id, { etape: v as Etape }); toast.success(`Étape : ${v}`); }}>
+              {d.statut === "gagne" ? <Badge variant="ok" className="h-7 px-2.5 text-sm"><Trophy className="mr-1 h-3.5 w-3.5" />Gagné · en chantier</Badge> : <Select value={d.etape} onValueChange={(v) => { patch(id, { etape: v as Etape }); toast.success(`Étape : ${v}`); }}>
                 <SelectTrigger className="h-8 w-40"><SelectValue /></SelectTrigger>
                 <SelectContent>{ETAPES.map((e) => <SelectItem key={e} value={e}>{e}</SelectItem>)}</SelectContent>
-              </Select>
+              </Select>}
             </div>
           </div>
           <div className="flex gap-3">
-            <Kpi label="Total HTVA" value={fmtEur(st.total)} />
-            <Kpi label="Marge moyenne" value={`${st.marge.toFixed(1).replace(".", ",")} %`} />
-            <Kpi label="Lignes validées" value={`${st.valides} / ${st.n}`} />
+            {fige ? <>
+              <Kpi label="Prix de vente figé" value={fmtEur(fige.vente)} />
+              <Kpi label="Marge prévue" value={`${fmtEur(fige.margePrevue)} · ${fige.margePrevuePct.toFixed(1).replace(".", ",")} %`} />
+            </> : <>
+              <Kpi label="Total HTVA" value={fmtEur(st.total)} />
+              <Kpi label="Marge moyenne" value={`${st.marge.toFixed(1).replace(".", ",")} %`} />
+              <Kpi label="Lignes validées" value={`${st.valides} / ${st.n}`} />
+            </>}
           </div>
         </div>
         <Tabs value={tab} onValueChange={(v) => nav({ search: { tab: v as Tab } })} className="mt-4">
           <TabsList className="h-auto gap-1 rounded-none bg-transparent p-0">
-            {[["documents", "Documents"], ["points", "Points d'attention"], ["bordereau", "Bordereau"], ["sous-traitants", "Sous-traitants"], ["export", "Export"]].map(([v, l]) => (
+            {[["documents", "Documents"], ["points", "Points d'attention"], ["bordereau", "Bordereau"], ["sous-traitants", "Sous-traitants"], ["export", "Export"], ["commandes", "Commandes"]].map(([v, l]) => (
               <TabsTrigger key={v} value={v!} className="rounded-none border-b-2 border-transparent px-3 pb-2.5 pt-1 data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none">{l}</TabsTrigger>
             ))}
           </TabsList>
@@ -81,6 +100,7 @@ function DossierPage() {
             <TabsContent value="bordereau" className="mt-0"><BordereauTab dossierId={id} nom={d.nom} /></TabsContent>
             <TabsContent value="sous-traitants" className="mt-0"><SousTraitantsTab dossierId={id} nom={d.nom} /></TabsContent>
             <TabsContent value="export" className="mt-0"><ExportTab nom={d.nom} /></TabsContent>
+            <TabsContent value="commandes" className="mt-0"><CommandesTab dossier={d} cible={tab === "commandes" ? cible : null} setCible={setCible} /></TabsContent>
           </Tabs>
         )}
       </div>
