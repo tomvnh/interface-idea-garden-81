@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { DOSSIERS, LOTS, METRE, type Dossier, type Etape, type Line } from "@/data/mock";
+import { CHANTIERS, COMMANDES, DEVIS_HIST, DOSSIERS, LOTS, METRE, MONTANTS_DOSSIERS, PILOTAGE_TODAY, type Chantier, type Commande, type DevisHist, type Dossier, type Etape, type Line } from "@/data/mock";
 import { nowStr } from "@/lib/format";
 
 export interface Change { id: string; summary: string; at: string; prev: Line[]; undone?: boolean }
@@ -17,7 +17,15 @@ interface State {
   updateLine: (id: string, lineId: string, p: Partial<Line>) => void;
   commit: (id: string, summary: string, fn: (l: Line[]) => Line[]) => string[];
   undo: (id: string, changeId: string) => void;
+  chantiers: Chantier[];
+  commandes: Commande[];
+  devisHist: DevisHist[];
+  /** Marque un devis gagné : crée le chantier avec ses prix figés, renvoie son id. */
+  markWon: (id: string) => string | null;
+  markLost: (id: string) => void;
 }
+
+const isoPlus = (days: number) => new Date(PILOTAGE_TODAY.getTime() + days * 86400000).toISOString().slice(0, 10);
 
 export const useStore = create<State>((set, get) => ({
   dossiers: DOSSIERS,
@@ -44,6 +52,35 @@ export const useStore = create<State>((set, get) => ({
     const ch = (get().history[id] ?? []).find((c) => c.id === changeId);
     if (!ch) return;
     set((s) => ({ lines: { ...s.lines, [id]: ch.prev }, history: { ...s.history, [id]: (s.history[id] ?? []).map((c) => (c.id === changeId ? { ...c, undone: true } : c)) } }));
+  },
+  chantiers: CHANTIERS,
+  commandes: COMMANDES,
+  devisHist: DEVIS_HIST,
+  markWon: (id) => {
+    const d = get().dossiers.find((x) => x.id === id);
+    if (!d) return null;
+    const lines = get().getLines(id);
+    const lots = LOTS.map((l) => {
+      const prevu = Math.round(lines.filter((x) => x.lot === l.num).reduce((a, x) => a + (x.pu ?? 0) * x.qte, 0));
+      return { nom: l.nom, prevu, vente: Math.round(prevu / (1 - l.marge / 100)), realise: 0, demarrage: isoPlus(45 + l.num * 21) };
+    }).filter((l) => l.prevu > 0);
+    const chId = "ch-" + d.id;
+    const today = PILOTAGE_TODAY.toISOString().slice(0, 10);
+    const ch: Chantier = { id: chId, nom: d.nom, architecte: d.architecte, gestionnaire: d.resp, demarrage: isoPlus(66), figeLe: today, dossierId: d.id, lots };
+    set((s) => ({
+      dossiers: s.dossiers.map((x) => (x.id === id ? { ...x, statut: "gagne" } : x)),
+      chantiers: [...s.chantiers.filter((c) => c.id !== chId), ch],
+      devisHist: [...s.devisHist, { id: "w-" + d.id, nom: d.nom, architecte: d.architecte, resp: d.resp, date: today, montant: lots.reduce((a, l) => a + l.vente, 0), issue: "gagne" }],
+    }));
+    return chId;
+  },
+  markLost: (id) => {
+    const d = get().dossiers.find((x) => x.id === id);
+    if (!d) return;
+    set((s) => ({
+      dossiers: s.dossiers.map((x) => (x.id === id ? { ...x, statut: "perdu" } : x)),
+      devisHist: [...s.devisHist, { id: "l-" + d.id, nom: d.nom, architecte: d.architecte, resp: d.resp, date: PILOTAGE_TODAY.toISOString().slice(0, 10), montant: MONTANTS_DOSSIERS[d.id] ?? 0, issue: "perdu" }],
+    }));
   },
 }));
 

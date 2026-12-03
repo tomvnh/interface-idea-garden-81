@@ -15,6 +15,8 @@ export const DEMO_TODAY = new Date("2027-02-13");
 export interface Dossier {
   id: string; nom: string; architecte: string; remise: string; resp: string; etape: Etape;
   offresAttendues: number; points: number; sansRef: number; analysing?: boolean;
+  /** Issue du devis : un dossier gagné ou perdu quitte le Kanban. */
+  statut?: "gagne" | "perdu";
 }
 
 export const DOSSIERS: Dossier[] = [
@@ -24,10 +26,11 @@ export const DOSSIERS: Dossier[] = [
   { id: "rue-du-parc", nom: "Rue du Parc", architecte: "Studio Charpente", remise: "2027-02-16", resp: "VD", etape: "Chiffrage", offresAttendues: 2, points: 3, sansRef: 1 },
   { id: "rue-basse", nom: "Rue Basse", architecte: "Bureau Ardoise", remise: "2027-03-12", resp: "BV", etape: "Chiffrage", offresAttendues: 1, points: 1, sansRef: 2 },
   { id: "place-verte", nom: "Place Verte", architecte: "Atelier Nord", remise: "2027-02-10", resp: "BV", etape: "Validation", offresAttendues: 0, points: 0, sansRef: 0 },
-  { id: "rue-longue", nom: "Rue Longue", architecte: "Studio Charpente", remise: "2027-01-29", resp: "VD", etape: "Envoyé", offresAttendues: 0, points: 0, sansRef: 0 },
+  { id: "rue-longue", nom: "Rue Longue", architecte: "Studio Charpente", remise: "2027-01-29", resp: "VD", etape: "Envoyé", offresAttendues: 0, points: 0, sansRef: 0, statut: "gagne" },
+  { id: "rue-des-ecoles", nom: "Rue des Écoles", architecte: "Atelier Nord", remise: "2027-02-05", resp: "PS", etape: "Envoyé", offresAttendues: 0, points: 0, sansRef: 0 },
 ];
 
-export const PROGRESS: Record<string, number> = { "rue-haute": 0, "clos-fleuri": 0, "rue-neuve": 35, "rue-du-parc": 80, "rue-basse": 62, "place-verte": 100, "rue-longue": 100 };
+export const PROGRESS: Record<string, number> = { "rue-haute": 0, "clos-fleuri": 0, "rue-neuve": 35, "rue-du-parc": 80, "rue-basse": 62, "place-verte": 100, "rue-longue": 100, "rue-des-ecoles": 100 };
 
 export interface Lot { num: number; nom: string; sousTraite: boolean; marge: number }
 export const LOTS: Lot[] = [
@@ -190,3 +193,66 @@ export const AGENTS = [
 export const TAUX = [
   { type: "Ouvrier qualifié", taux: 52 }, { type: "Chef d'équipe", taux: 61 }, { type: "Manœuvre", taux: 44 }, { type: "Conducteur d'engin", taux: 58 },
 ];
+
+/* ───────────── Pilotage ───────────── */
+
+/** Date fictive « aujourd'hui » pour l'espace Pilotage (après la signature de Rue Longue). */
+export const PILOTAGE_TODAY = new Date("2027-03-17");
+export const IMPORT_COMPTA = "2027-03-01";
+
+/** Montant estimé (HTVA) des devis en cours, par dossier. */
+export const MONTANTS_DOSSIERS: Record<string, number> = { "rue-haute": 540000, "clos-fleuri": 720000, "rue-neuve": 410000, "rue-du-parc": 865000, "rue-basse": 630000, "place-verte": 980000, "rue-longue": 390000, "rue-des-ecoles": 560000 };
+
+export interface LotChantier { nom: string; prevu: number; vente: number; realise: number; demarrage: string; cloture?: boolean }
+export interface Chantier { id: string; nom: string; architecte: string; gestionnaire: string; demarrage: string; figeLe: string; dossierId?: string; lots: LotChantier[] }
+export interface Commande { id: string; chantierId: string; num: string; date: string; fournisseur: string; lot: string; montant: number; statut: "Envoyée" | "Confirmée" }
+export interface DevisHist { id: string; nom: string; architecte: string; resp: string; date: string; montant: number; issue: "gagne" | "perdu" }
+
+const L = (nom: string, prevu: number, vente: number, realise: number, demarrage: string, cloture = false): LotChantier => ({ nom, prevu, vente, realise, demarrage, cloture });
+const GO = "Gros œuvre", TO = "Toiture", ME = "Menuiseries extérieures", TE = "Techniques", PA = "Parachèvements";
+
+export const CHANTIERS: Chantier[] = [
+  { id: "avenue-des-tilleuls", nom: "Avenue des Tilleuls", architecte: "Atelier Lignes", gestionnaire: "BV", demarrage: "2026-05-04", figeLe: "2026-04-10", lots: [
+    L(GO, 260000, 296000, 248000, "2026-05-04", true), L(TO, 70000, 79500, 60000, "2026-09-14"), L(ME, 120000, 136000, 80000, "2026-10-05"), L(TE, 150000, 170500, 30000, "2026-11-16"), L(PA, 121600, 138000, 0, "2027-05-03")] },
+  { id: "chemin-du-moulin", nom: "Chemin du Moulin", architecte: "Bureau Ardoise", gestionnaire: "VD", demarrage: "2026-10-12", figeLe: "2026-09-02", lots: [
+    L(GO, 160000, 178000, 120000, "2026-10-12"), L(TO, 45000, 50000, 20000, "2027-02-15"), L(ME, 75000, 83000, 0, "2027-03-22"), L(TE, 82000, 91000, 0, "2027-05-17"), L(PA, 70000, 78000, 0, "2027-07-05")] },
+  { id: "rue-de-la-station", nom: "Rue de la Station", architecte: "Studio Charpente", gestionnaire: "PS", demarrage: "2026-12-07", figeLe: "2026-11-18", lots: [
+    L(GO, 200000, 228000, 190000, "2026-12-07", true), L(TO, 55000, 63000, 41000, "2027-02-01"), L(ME, 95000, 109000, 30000, "2027-02-22"), L(TE, 130000, 150000, 52000, "2027-03-01"), L(PA, 85500, 100000, 0, "2027-06-07")] },
+  { id: "clos-des-erables", nom: "Clos des Érables", architecte: "Atelier Nord", gestionnaire: "BV", demarrage: "2027-01-11", figeLe: "2026-12-15", lots: [
+    L(GO, 380000, 440000, 210000, "2027-01-11"), L(TO, 95000, 110000, 15000, "2027-03-08"), L(ME, 210000, 245000, 40000, "2027-03-29"), L(TE, 170000, 198000, 12000, "2027-04-19"), L(PA, 134000, 157000, 0, "2027-06-14")] },
+  { id: "rue-longue", nom: "Rue Longue", architecte: "Studio Charpente", gestionnaire: "VD", demarrage: "2027-03-29", figeLe: "2027-03-05", dossierId: "rue-longue", lots: [
+    L(GO, 120000, 135000, 0, "2027-03-29"), L(TO, 32000, 36000, 0, "2027-04-14"), L(ME, 60000, 67000, 0, "2027-05-03"), L(TE, 75000, 84000, 0, "2027-05-24"), L(PA, 60100, 68000, 0, "2027-07-12")] },
+];
+
+let cn = 0;
+const C = (chantierId: string, date: string, fournisseur: string, lot: string, montant: number, statut: Commande["statut"] = "Confirmée"): Commande => { cn++; return { id: "c" + cn, chantierId, num: `BC-${date.slice(0, 4)}-${String(100 + cn).padStart(4, "0")}`, date, fournisseur, lot, montant, statut }; };
+
+export const COMMANDES: Commande[] = [
+  C("avenue-des-tilleuls", "2026-04-20", "Terrassements Collard", GO, 42000), C("avenue-des-tilleuls", "2026-04-24", "Béton Hainaut (fournisseur)", GO, 210000),
+  C("avenue-des-tilleuls", "2026-07-15", "Toitures Hainaut", TO, 68000), C("avenue-des-tilleuls", "2026-08-03", "Alu Concept", ME, 118000),
+  C("avenue-des-tilleuls", "2026-10-12", "Électricité Lemaire", TE, 52000), C("avenue-des-tilleuls", "2026-10-19", "Chauffage Wauters", TE, 38000, "Envoyée"),
+  C("chemin-du-moulin", "2026-09-21", "Terrassements Collard", GO, 30000), C("chemin-du-moulin", "2026-09-28", "Béton Hainaut (fournisseur)", GO, 125000),
+  C("chemin-du-moulin", "2027-01-11", "Toitures Hainaut", TO, 44000), C("chemin-du-moulin", "2027-02-08", "Châssis Delvaux", ME, 72000, "Envoyée"),
+  C("rue-de-la-station", "2026-11-25", "Terrassements Collard", GO, 38000), C("rue-de-la-station", "2026-11-30", "Béton Hainaut (fournisseur)", GO, 160000),
+  C("rue-de-la-station", "2027-01-04", "Toitures Hainaut", TO, 54000), C("rue-de-la-station", "2027-01-18", "Alu Concept", ME, 93000),
+  C("rue-de-la-station", "2027-02-08", "Électricité Lemaire", TE, 64560), C("rue-de-la-station", "2027-02-15", "Chauffage Wauters", TE, 73500),
+  C("clos-des-erables", "2026-12-21", "Terrassements Collard", GO, 58000), C("clos-des-erables", "2027-01-25", "Toitures Hainaut", TO, 95000),
+  C("clos-des-erables", "2027-02-01", "Alu Concept", ME, 198000), C("clos-des-erables", "2027-02-22", "Châssis Delvaux", ME, 38000, "Envoyée"),
+  C("clos-des-erables", "2027-02-10", "Électricité Lemaire", TE, 78000), C("clos-des-erables", "2027-02-17", "Chauffage Wauters", TE, 90000),
+  C("clos-des-erables", "2027-03-01", "Plafonnage Mertens", PA, 86000), C("clos-des-erables", "2027-03-08", "Carrelages du Brabant", PA, 68000, "Envoyée"),
+];
+
+const RUES = ["Rue des Champs", "Avenue Royale", "Rue du Moulin", "Place du Marché", "Rue de l'Église", "Chaussée de Mons", "Rue des Prés", "Clos des Saules", "Rue Haute-Voie", "Avenue des Lilas", "Rue du Pont", "Rue de Namur"];
+const ARCHIS = ["Atelier Lignes", "Bureau Ardoise", "Studio Charpente", "Atelier Nord"];
+const RESPS = ["BV", "VD", "PS"];
+
+/** Historique fictif de 12 mois de devis remis (avril 2026 à mars 2027), environ 30 % gagnés. */
+export const DEVIS_HIST: DevisHist[] = [
+  ...Array.from({ length: 35 }, (_, i): DevisHist => {
+    const m = i % 12; const y = m < 9 ? 2026 : 2027; const mm = ((m + 3) % 12) + 1;
+    return { id: "h" + i, nom: `${RUES[i % RUES.length]} ${(i % 7) + 2}`, architecte: ARCHIS[(i * 3 + Math.floor(i / 4)) % 4]!, resp: RESPS[(i + Math.floor(i / 3)) % 3]!,
+      date: `${y}-${String(mm).padStart(2, "0")}-${String(1 + ((i * 5) % 14)).padStart(2, "0")}`, montant: 320000 + ((i * 137) % 9) * 95000, issue: i % 5 === 0 ? "gagne" : "perdu" };
+  }),
+  ...CHANTIERS.map((c): DevisHist => ({ id: "w-" + c.id, nom: c.nom, architecte: c.architecte, resp: c.gestionnaire, date: c.figeLe, montant: c.lots.reduce((a, l) => a + l.vente, 0), issue: "gagne" })),
+];
+export const ARCHIS_LIST = ARCHIS;

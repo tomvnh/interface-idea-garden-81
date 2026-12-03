@@ -1,8 +1,8 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { DndContext, PointerSensor, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
 import { useState } from "react";
-import { AlertTriangle, CalendarDays, FileQuestion, Inbox, Mail, Plus, Search, Upload } from "lucide-react";
+import { AlertTriangle, MoreHorizontal, Trophy, XCircle, CalendarDays, FileQuestion, Inbox, Mail, Plus, Search, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { AppShellAvatar } from "@/components/dossier/bits";
 import { PageHeader } from "@/components/AppShell";
@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ETAPES, PROGRESS, USERS, type Dossier, type Etape } from "@/data/mock";
 import { useStore } from "@/lib/store";
@@ -22,7 +23,8 @@ export const Route = createFileRoute("/dossiers/")({
 });
 
 function DossiersPage() {
-  const dossiers = useStore((s) => s.dossiers);
+  const all = useStore((s) => s.dossiers);
+  const dossiers = all.filter((d) => !d.statut);
   const move = useStore((s) => s.moveDossier);
   const [q, setQ] = useState("");
   const [resp, setResp] = useState("tous");
@@ -80,7 +82,7 @@ function Card({ d }: { d: Dossier }) {
     <div ref={setNodeRef} {...listeners} {...attributes} style={{ transform: CSS.Translate.toString(transform) }}
       onClick={() => nav({ to: "/dossiers/$id", params: { id: d.id }, search: { tab: d.id === "rue-du-parc" ? "bordereau" : "documents" } })}
       className={`cursor-pointer rounded-lg border bg-card p-3 text-left transition hover:border-primary/50 ${isDragging ? "z-50 opacity-90 ring-2 ring-primary" : ""}`}>
-      <div className="flex items-start justify-between gap-2"><div className="font-medium leading-tight">{d.nom}</div><AppShellAvatar i={d.resp} /></div>
+      <div className="flex items-start justify-between gap-2"><div className="font-medium leading-tight">{d.nom}</div><div className="flex items-center gap-1">{d.etape === "Envoyé" && <IssueMenu d={d} />}<AppShellAvatar i={d.resp} /></div></div>
       <div className="mt-0.5 text-xs text-muted-foreground">{d.architecte}</div>
       <div className={`mt-2 flex items-center gap-1 text-xs ${urgent ? "font-medium text-warn" : "text-muted-foreground"}`}><CalendarDays className="h-3.5 w-3.5" />Remise le {fmtDate(d.remise)}</div>
       <div className="mt-2.5"><div className="mb-1 flex justify-between text-[11px] text-muted-foreground"><span>Lignes chiffrées</span><span>{pct} %</span></div><div className="h-1.5 rounded-full bg-secondary"><div className="h-1.5 rounded-full bg-primary" style={{ width: `${pct}%` }} /></div></div>
@@ -91,6 +93,24 @@ function Card({ d }: { d: Dossier }) {
           {d.sansRef > 0 && <Badge variant="bad"><FileQuestion className="mr-1 h-3 w-3" />{d.sansRef} ligne{d.sansRef > 1 ? "s" : ""} sans référence</Badge>}
         </div>
       )}
+    </div>
+  );
+}
+
+function IssueMenu({ d }: { d: Dossier }) {
+  const router = useRouter();
+  const won = useStore((s) => s.markWon);
+  const lost = useStore((s) => s.markLost);
+  const stop = (e: { stopPropagation: () => void }) => e.stopPropagation();
+  return (
+    <div onPointerDown={stop} onClick={stop} onKeyDown={stop}>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild><button aria-label="Issue du devis" className="rounded p-0.5 text-muted-foreground hover:bg-secondary hover:text-foreground"><MoreHorizontal className="h-4 w-4" /></button></DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem onSelect={() => { const id = won(d.id); if (id) toast.success("Chantier créé, prix figés", { description: d.nom, action: { label: "Ouvrir le chantier", onClick: () => void router.navigate({ to: "/pilotage/chantiers/$id", params: { id } }) } }); }}><Trophy className="h-4 w-4 text-ok" />Marquer gagné</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => { lost(d.id); toast(`${d.nom} marqué perdu`); }}><XCircle className="h-4 w-4 text-bad" />Marquer perdu</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </div>
   );
 }

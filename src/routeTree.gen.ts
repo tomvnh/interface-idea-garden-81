@@ -17,6 +17,8 @@ import { Route as BibleIndexRouteImport } from './routes/bible.index'
 import { Route as BibleIdRouteImport } from './routes/bible.$id'
 import { Route as DossiersIndexRouteImport } from './routes/dossiers.index'
 import { Route as DossiersIdRouteImport } from './routes/dossiers.$id'
+import { Route as PilotageIndexRouteImport } from './routes/pilotage.index'
+import { Route as PilotageChantiersIdRouteImport } from './routes/pilotage.chantiers.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -58,6 +60,16 @@ const DossiersIdRoute = DossiersIdRouteImport.update({
   path: '/dossiers/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PilotageIndexRoute = PilotageIndexRouteImport.update({
+  id: '/pilotage/',
+  path: '/pilotage/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PilotageChantiersIdRoute = PilotageChantiersIdRouteImport.update({
+  id: '/pilotage/chantiers/$id',
+  path: '/pilotage/chantiers/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -68,6 +80,8 @@ export interface FileRoutesByFullPath {
   '/agents/': typeof AgentsIndexRoute
   '/bible/': typeof BibleIndexRoute
   '/dossiers/': typeof DossiersIndexRoute
+  '/pilotage/': typeof PilotageIndexRoute
+  '/pilotage/chantiers/$id': typeof PilotageChantiersIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -78,6 +92,8 @@ export interface FileRoutesByTo {
   '/agents': typeof AgentsIndexRoute
   '/bible': typeof BibleIndexRoute
   '/dossiers': typeof DossiersIndexRoute
+  '/pilotage': typeof PilotageIndexRoute
+  '/pilotage/chantiers/$id': typeof PilotageChantiersIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -89,6 +105,8 @@ export interface FileRoutesById {
   '/agents/': typeof AgentsIndexRoute
   '/bible/': typeof BibleIndexRoute
   '/dossiers/': typeof DossiersIndexRoute
+  '/pilotage/': typeof PilotageIndexRoute
+  '/pilotage/chantiers/$id': typeof PilotageChantiersIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -101,6 +119,8 @@ export interface FileRouteTypes {
     | '/agents/'
     | '/bible/'
     | '/dossiers/'
+    | '/pilotage/'
+    | '/pilotage/chantiers/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -111,6 +131,8 @@ export interface FileRouteTypes {
     | '/agents'
     | '/bible'
     | '/dossiers'
+    | '/pilotage'
+    | '/pilotage/chantiers/$id'
   id:
     | '__root__'
     | '/'
@@ -121,6 +143,8 @@ export interface FileRouteTypes {
     | '/agents/'
     | '/bible/'
     | '/dossiers/'
+    | '/pilotage/'
+    | '/pilotage/chantiers/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -132,6 +156,8 @@ export interface RootRouteChildren {
   AgentsIndexRoute: typeof AgentsIndexRoute
   BibleIndexRoute: typeof BibleIndexRoute
   DossiersIndexRoute: typeof DossiersIndexRoute
+  PilotageIndexRoute: typeof PilotageIndexRoute
+  PilotageChantiersIdRoute: typeof PilotageChantiersIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -192,6 +218,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DossiersIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/pilotage/': {
+      id: '/pilotage/'
+      path: '/pilotage'
+      fullPath: '/pilotage/'
+      preLoaderRoute: typeof PilotageIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pilotage/chantiers/$id': {
+      id: '/pilotage/chantiers/$id'
+      path: '/pilotage/chantiers/$id'
+      fullPath: '/pilotage/chantiers/$id'
+      preLoaderRoute: typeof PilotageChantiersIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -204,6 +244,8 @@ const rootRouteChildren: RootRouteChildren = {
   AgentsIndexRoute: AgentsIndexRoute,
   BibleIndexRoute: BibleIndexRoute,
   DossiersIndexRoute: DossiersIndexRoute,
+  PilotageIndexRoute: PilotageIndexRoute,
+  PilotageChantiersIdRoute: PilotageChantiersIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

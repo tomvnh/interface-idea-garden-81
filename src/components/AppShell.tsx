@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { BookOpen, Bot, FolderKanban, HardHat, Users } from "lucide-react";
+import { BarChart3, BookOpen, Bot, FolderKanban, HardHat, Users } from "lucide-react";
 import type { ReactNode } from "react";
 
 const NAV = [
@@ -7,6 +7,7 @@ const NAV = [
   { to: "/bible", label: "Bible de prix", icon: BookOpen },
   { to: "/agents", label: "Agents et règles", icon: Bot },
   { to: "/sous-traitants", label: "Sous-traitants", icon: Users },
+  { to: "/pilotage", label: "Pilotage", icon: BarChart3 },
 ] as const;
 
 export function AppShell({ children }: { children: ReactNode }) {
