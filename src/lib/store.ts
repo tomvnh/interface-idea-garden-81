@@ -23,6 +23,10 @@ interface State {
   /** Marque un devis gagné : crée le chantier avec ses prix figés, renvoie son id. */
   markWon: (id: string) => string | null;
   markLost: (id: string) => void;
+  /** Ajoute ou met à jour une commande (brouillon, envoi, confirmation). */
+  saveCommande: (c: Commande) => void;
+  /** Prochain n° libre : CMD-2027-0xx. */
+  nextNum: () => string;
 }
 
 const isoPlus = (days: number) => new Date(PILOTAGE_TODAY.getTime() + days * 86400000).toISOString().slice(0, 10);
@@ -73,6 +77,12 @@ export const useStore = create<State>((set, get) => ({
       devisHist: [...s.devisHist, { id: "w-" + d.id, nom: d.nom, architecte: d.architecte, resp: d.resp, date: today, montant: lots.reduce((a, l) => a + l.vente, 0), issue: "gagne" }],
     }));
     return chId;
+  },
+  saveCommande: (c) => set((s) => ({ commandes: s.commandes.some((x) => x.id === c.id) ? s.commandes.map((x) => (x.id === c.id ? c : x)) : [...s.commandes, c] })),
+  nextNum: () => {
+    const y = String(PILOTAGE_TODAY.getUTCFullYear());
+    const max = get().commandes.filter((c) => c.num.startsWith(`CMD-${y}-`)).reduce((m, c) => Math.max(m, Number(c.num.slice(9)) || 0), 0);
+    return `CMD-${y}-${String(max + 1).padStart(3, "0")}`;
   },
   markLost: (id) => {
     const d = get().dossiers.find((x) => x.id === id);

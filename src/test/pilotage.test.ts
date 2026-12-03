@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { CHANTIERS, COMMANDES, DEVIS_HIST, type Commande } from "@/data/mock";
-import { chantierCalc, couleurMarge, lotCalc, tauxReussite } from "@/lib/pilotage";
+import { CHANTIERS, COMMANDES, DEVIS_HIST, offreRetenue, type Commande } from "@/data/mock";
+import { chantierCalc, couleurMarge, lotCalc, offreExpiree, pointsAVerifier, tauxReussite, tvaCommande } from "@/lib/pilotage";
 
-const cmd = (montant: number): Commande => ({ id: "x", chantierId: "c", num: "n", date: "2027-01-01", fournisseur: "f", lot: "Toiture", montant, statut: "Confirmée" });
+const cmd = (montant: number, statut: Commande["statut"] = "Confirmée"): Commande => ({ id: "x", chantierId: "c", num: "n", date: "2027-01-01", type: "Sous-traitance", fournisseur: "f", lot: "Toiture",
+  lignes: [{ ref: "r", designation: "d", unite: "ff", qte: 1, pu: montant }], delai: "", demarrage: "", paiement: "", contact: "", adresse: "", statut, alertes: [], fichier: "", chemin: "" });
 
 describe("règles du pilotage", () => {
   it("engagé = somme des commandes du lot", () => {
@@ -34,5 +35,31 @@ describe("règles du pilotage", () => {
   });
   it("taux de réussite global autour de 30 %", () => {
     expect(Math.round(tauxReussite(DEVIS_HIST).nb)).toBe(30);
+  });
+
+  it("un brouillon ne compte pas dans l'engagé", () => {
+    const l = { nom: "Toiture", prevu: 100, vente: 120, realise: 0, demarrage: "2027-06-01" };
+    expect(lotCalc("c", l, [cmd(30), cmd(50, "Brouillon"), cmd(10, "Envoyée")]).engage).toBe(40);
+  });
+  it("une offre est valable 90 jours", () => {
+    expect(offreExpiree("2026-12-05", new Date("2027-03-17"))).toBe(true);
+    expect(offreExpiree("2027-01-12", new Date("2027-03-17"))).toBe(false);
+  });
+  it("TVA : autoliquidation en sous-traitance, 21 % sur les fournitures", () => {
+    expect(tvaCommande("Sous-traitance", 1000).tva).toBe(0);
+    expect(tvaCommande("Fourniture", 1000).ttc).toBe(1210);
+  });
+  it("Avenue des Tilleuls : deux lots sans commande, dont un avec une offre hors validité", () => {
+    const ch = CHANTIERS.find((c) => c.id === "avenue-des-tilleuls")!;
+    const sans = ch.lots.filter((l) => !COMMANDES.some((c) => c.chantierId === ch.id && c.lot === l.nom));
+    expect(sans.length).toBeGreaterThanOrEqual(2);
+    expect(sans.some((l) => { const o = offreRetenue(ch, l.nom); return o != null && offreExpiree(o.date); })).toBe(true);
+  });
+  it("l'agent signale un acompte contraire aux conditions Derey et un écart de quantité", () => {
+    const ch = CHANTIERS.find((c) => c.id === "avenue-des-tilleuls")!;
+    const o = offreRetenue(ch, "Toiture")!;
+    const pts = pointsAVerifier({ offre: o, reconsultee: false, lignes: o.lignes, paiement: "30 jours fin de mois" });
+    expect(pts).toContain("L'offre prévoit un acompte de 30 % à la commande, alors que les conditions Derey n'en prévoient pas");
+    expect(pts).toContain("Ligne 3 : quantité de l'offre (14) différente du métré (16)");
   });
 });

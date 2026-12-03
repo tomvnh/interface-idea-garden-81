@@ -188,6 +188,8 @@ export const AGENTS = [
     instructions: "Pour chaque lot sous-traité, propose trois sous-traitants du carnet ayant déjà travaillé sur ce lot.\n\nRédige une demande de prix courte et polie, avec l'extrait du métré, les articles du cahier des charges et les plans utiles.\n\nDans le comparatif, aligne les offres sur les lignes du métré et signale les lignes non chiffrées, les variantes et la pose non incluse." },
   { id: "bible", nom: "Bible de prix", desc: "Propose les nouveaux prix à verser dans la Bible à la fin d'un dossier.", version: "v1.0", modifPar: "BV", modifLe: "05/01/2027",
     instructions: "À la fin d'un dossier, compare les prix utilisés avec ceux de la Bible.\n\n- Nouveau poste : aucun poste comparable n'existe.\n- Prix modifié : l'écart dépasse 3 %.\n- Doublon possible : un poste très proche existe déjà.\n\nChaque proposition est soumise à la validation de Benoît. Ne modifie jamais la Bible directement." },
+  { id: "commandes", nom: "Commandes", desc: "Remplit le bon de commande à partir de l'offre retenue et signale les clauses contraires aux conditions Derey", version: "v1.2", modifPar: "PS", modifLe: "11/03/2027",
+    instructions: "Pour un lot sous-traité, pars de l'offre retenue en soumission, ou de la nouvelle offre si le lot a été reconsulté.\nPour des fournitures, pars des articles internes de Derey.\n\n1. Recopie les lignes de l'offre sans en changer les prix.\n2. Compare chaque quantité avec le métré et signale les écarts.\n3. Signale toute clause contraire aux conditions Derey : acompte, délai de paiement, retenue de garantie, transport ou pose non compris.\n4. Signale une offre dont la validité est dépassée.\n5. Tu ne choisis ni le fournisseur ni les prix, et tu n'envoies jamais un bon : la personne relit et envoie." },
 ];
 
 export const TAUX = [
@@ -205,7 +207,13 @@ export const MONTANTS_DOSSIERS: Record<string, number> = { "rue-haute": 540000, 
 
 export interface LotChantier { nom: string; prevu: number; vente: number; realise: number; demarrage: string; cloture?: boolean }
 export interface Chantier { id: string; nom: string; architecte: string; gestionnaire: string; demarrage: string; figeLe: string; dossierId?: string; lots: LotChantier[] }
-export interface Commande { id: string; chantierId: string; num: string; date: string; fournisseur: string; lot: string; montant: number; statut: "Envoyée" | "Confirmée" }
+export type TypeCommande = "Sous-traitance" | "Fourniture";
+export type StatutCommande = "Brouillon" | "Envoyée" | "Confirmée";
+export interface LigneCommande { ref: string; designation: string; unite: string; qte: number; pu: number; metreQte?: number }
+export interface Commande {
+  id: string; chantierId: string; num: string; date: string; type: TypeCommande; fournisseur: string; lot: string; lignes: LigneCommande[];
+  delai: string; demarrage: string; paiement: string; contact: string; adresse: string; statut: StatutCommande; alertes: string[]; fichier: string; chemin: string;
+}
 export interface DevisHist { id: string; nom: string; architecte: string; resp: string; date: string; montant: number; issue: "gagne" | "perdu" }
 
 const L = (nom: string, prevu: number, vente: number, realise: number, demarrage: string, cloture = false): LotChantier => ({ nom, prevu, vente, realise, demarrage, cloture });
@@ -213,7 +221,7 @@ const GO = "Gros œuvre", TO = "Toiture", ME = "Menuiseries extérieures", TE = 
 
 export const CHANTIERS: Chantier[] = [
   { id: "avenue-des-tilleuls", nom: "Avenue des Tilleuls", architecte: "Atelier Lignes", gestionnaire: "BV", demarrage: "2026-05-04", figeLe: "2026-04-10", lots: [
-    L(GO, 260000, 296000, 248000, "2026-05-04", true), L(TO, 70000, 79500, 60000, "2026-09-14"), L(ME, 120000, 136000, 80000, "2026-10-05"), L(TE, 150000, 170500, 30000, "2026-11-16"), L(PA, 121600, 138000, 0, "2027-05-03")] },
+    L(GO, 260000, 296000, 248000, "2026-05-04", true), L(TO, 70000, 79500, 0, "2027-04-26"), L(ME, 120000, 136000, 80000, "2026-10-05"), L(TE, 150000, 170500, 30000, "2026-11-16"), L(PA, 121600, 138000, 0, "2027-05-03")] },
   { id: "chemin-du-moulin", nom: "Chemin du Moulin", architecte: "Bureau Ardoise", gestionnaire: "VD", demarrage: "2026-10-12", figeLe: "2026-09-02", lots: [
     L(GO, 160000, 178000, 120000, "2026-10-12"), L(TO, 45000, 50000, 20000, "2027-02-15"), L(ME, 75000, 83000, 0, "2027-03-22"), L(TE, 82000, 91000, 0, "2027-05-17"), L(PA, 70000, 78000, 0, "2027-07-05")] },
   { id: "rue-de-la-station", nom: "Rue de la Station", architecte: "Studio Charpente", gestionnaire: "PS", demarrage: "2026-12-07", figeLe: "2026-11-18", lots: [
@@ -224,22 +232,123 @@ export const CHANTIERS: Chantier[] = [
     L(GO, 120000, 135000, 0, "2027-03-29"), L(TO, 32000, 36000, 0, "2027-04-14"), L(ME, 60000, 67000, 0, "2027-05-03"), L(TE, 75000, 84000, 0, "2027-05-24"), L(PA, 60100, 68000, 0, "2027-07-12")] },
 ];
 
+/* ───────────── Commandes ───────────── */
+
+/** Conditions générales d'achat de Derey (fictives). */
+export const CONDITIONS_DEREY = { paiement: "30 jours fin de mois", acompte: 0, retenue: 5, validiteOffre: 90 };
+export const CONDITIONS_TEXTE = `Paiement à ${CONDITIONS_DEREY.paiement}, sans acompte. Retenue de garantie de ${CONDITIONS_DEREY.retenue} % jusqu'à la réception provisoire.`;
+
+/** Lots confiés à un sous-traitant sur les chantiers ; le gros œuvre est réalisé par Derey (commandes de fournitures). */
+export const LOT_SOUS_TRAITE: Record<string, boolean> = { [GO]: false, [TO]: true, [ME]: true, [TE]: true, [PA]: true };
+
+export const ADRESSES: Record<string, string> = {
+  "avenue-des-tilleuls": "Avenue des Tilleuls 24, 1300 Wavre", "chemin-du-moulin": "Chemin du Moulin 7, 1340 Ottignies",
+  "rue-de-la-station": "Rue de la Station 112, 1400 Nivelles", "clos-des-erables": "Clos des Érables 3, 7000 Mons", "rue-longue": "Rue Longue 58, 1420 Braine-l'Alleud",
+};
+
+/** Fournisseurs de matériaux (en plus du carnet de sous-traitants). */
+export const FOURNISSEURS = [
+  { nom: "Béton Hainaut", email: "commandes@betonhainaut.exemple.be" },
+  { nom: "Négoce Lambotte Matériaux", email: "ventes@lambotte.exemple.be" },
+  { nom: "Briqueterie de Ploegsteert", email: "commercial@briqueterie.exemple.be" },
+  { nom: "Gyproc Center Wavre", email: "wavre@gyproccenter.exemple.be" },
+];
+
+export interface Article { ref: string; designation: string; unite: string; pu: number }
+export const ARTICLES: Article[] = [
+  { ref: "ART-0101", designation: "Blocs béton 14 cm (39 × 19 × 14)", unite: "pc", pu: 1.42 },
+  { ref: "ART-0102", designation: "Blocs béton 19 cm (39 × 19 × 19)", unite: "pc", pu: 1.78 },
+  { ref: "ART-0103", designation: "Blocs béton cellulaire 15 cm", unite: "m²", pu: 21.5 },
+  { ref: "ART-0110", designation: "Mortier de maçonnerie (sac 25 kg)", unite: "sac", pu: 5.9 },
+  { ref: "ART-0111", designation: "Ciment Portland CEM II (sac 25 kg)", unite: "sac", pu: 7.4 },
+  { ref: "ART-0112", designation: "Sable de rivière lavé 0/2", unite: "t", pu: 31 },
+  { ref: "ART-0113", designation: "Gravier 4/14", unite: "t", pu: 34 },
+  { ref: "ART-0120", designation: "Béton prêt à l'emploi C25/30", unite: "m³", pu: 118 },
+  { ref: "ART-0121", designation: "Béton prêt à l'emploi C30/37", unite: "m³", pu: 129 },
+  { ref: "ART-0130", designation: "Treillis soudé 150 × 150 × 8 mm", unite: "pc", pu: 38.5 },
+  { ref: "ART-0131", designation: "Acier à béton BE500 Ø 12", unite: "kg", pu: 1.15 },
+  { ref: "ART-0140", designation: "Briques de parement rouge-brun", unite: "1000 pc", pu: 640 },
+  { ref: "ART-0141", designation: "Briques de parement gris nuancé", unite: "1000 pc", pu: 695 },
+  { ref: "ART-0150", designation: "Plaques de plâtre 12,5 mm (120 × 260)", unite: "pc", pu: 9.8 },
+  { ref: "ART-0151", designation: "Plaques de plâtre hydrofuges 12,5 mm", unite: "pc", pu: 14.2 },
+  { ref: "ART-0152", designation: "Rails et montants métalliques 48 mm", unite: "m", pu: 2.35 },
+  { ref: "ART-0160", designation: "Membrane d'étanchéité DPC 30 cm", unite: "rl", pu: 26 },
+  { ref: "ART-0161", designation: "Isolant PIR 120 mm", unite: "m²", pu: 19.6 },
+  { ref: "ART-0170", designation: "Coffrage bois (panneaux 3 plis)", unite: "m²", pu: 17.5 },
+  { ref: "ART-0180", designation: "Linteaux béton précontraint 150 cm", unite: "pc", pu: 24.8 },
+];
+
+/** Modèles de lignes d'offre par lot. La dernière ligne (forfait) absorbe l'arrondi. */
+const T = (ref: string, designation: string, unite: string, qte: number, pu: number, metreQte?: number): LigneCommande => (metreQte == null ? { ref, designation, unite, qte, pu } : { ref, designation, unite, qte, pu, metreQte });
+const MODELES: Record<string, LigneCommande[]> = {
+  [GO]: [T("GO-01", "Terrassement en déblai", "m³", 640, 14), T("GO-02", "Évacuation des terres", "m³", 520, 22), T("GO-03", "Remblai drainant", "m³", 85, 38), T("GO-04", "Égouttage PVC Ø 110", "m", 120, 31), T("GO-99", "Installation et repli de chantier", "ff", 1, 0)],
+  [TO]: [T("TO-01", "Échafaudage de façade", "m²", 420, 9.5), T("TO-02", "Charpente fermettes sapin traité", "m²", 185, 42), T("TO-03", "Fenêtres de toit 78 × 118", "pc", 14, 690, 16), T("TO-04", "Sous-toiture HPV", "m²", 185, 6.8), T("TO-05", "Isolation PIR 160 mm", "m²", 185, 24.5), T("TO-06", "Tuiles terre cuite rouge", "m²", 185, 38), T("TO-07", "Gouttières zinc", "m", 48, 46), T("TO-99", "Installation et repli de chantier", "ff", 1, 0)],
+  [ME]: [T("ME-01", "Châssis alu fixe 120 × 150", "pc", 12, 640), T("ME-02", "Châssis alu oscillo-battant 100 × 140", "pc", 18, 820), T("ME-03", "Porte d'entrée alu", "pc", 2, 2850), T("ME-04", "Porte-fenêtre coulissante 240 × 220", "pc", 4, 3400), T("ME-05", "Appuis de fenêtre alu", "m", 46, 92), T("ME-99", "Pose et calfeutrement", "ff", 1, 0)],
+  [TE]: [T("TE-01", "Tableau électrique et raccordement", "pc", 2, 1850), T("TE-02", "Points lumineux", "pc", 96, 78), T("TE-03", "Prises de courant", "pc", 140, 62), T("TE-04", "Pompe à chaleur air-eau 8 kW", "pc", 2, 9400), T("TE-05", "Chauffage sol (circuits)", "m²", 310, 46), T("TE-06", "Ventilation double flux", "pc", 2, 5200), T("TE-99", "Mise en service et dossier AREI", "ff", 1, 0)],
+  [PA]: [T("PA-01", "Plafonnage des murs", "m²", 980, 18.5), T("PA-02", "Plafonnage des plafonds", "m²", 420, 21), T("PA-03", "Chape flottante 7 cm", "m²", 360, 26), T("PA-04", "Carrelage sol 60 × 60", "m²", 210, 48, 225), T("PA-05", "Faïence murale salle de bain", "m²", 85, 52), T("PA-06", "Peinture murs et plafonds", "m²", 1400, 9.5), T("PA-99", "Protection et nettoyage", "ff", 1, 0)],
+};
+const MODELE_FOURNITURE = ["ART-0101", "ART-0110", "ART-0120", "ART-0130", "ART-0131"].map((r) => { const a = ARTICLES.find((x) => x.ref === r)!; return T(a.ref, a.designation, a.unite, 1, a.pu); });
+const QTE_FOURNITURE = [3200, 220, 95, 60, 2400];
+
+/** Met un modèle à l'échelle pour totaliser exactement `total` HTVA. */
+export function lignesPour(lot: string, total: number, fourniture = false): LigneCommande[] {
+  const base = fourniture ? [...MODELE_FOURNITURE.map((l, i) => ({ ...l, qte: QTE_FOURNITURE[i] ?? 1 })), T("ART-0900", "Transport et livraison sur chantier", "ff", 1, 0)] : (MODELES[lot] ?? MODELES[GO]!);
+  const sub = base.reduce((a, l) => a + l.qte * l.pu, 0);
+  const k = sub ? (total * 0.96) / sub : 0;
+  const ls = base.map((l) => ({ ...l, pu: Math.round(l.pu * k * 100) / 100 }));
+  const rest = Math.round((total - ls.slice(0, -1).reduce((a, l) => a + l.qte * l.pu, 0)) * 100) / 100;
+  ls[ls.length - 1]!.pu = rest;
+  return ls;
+}
+
+export const fichierCommande = (chantier: string, lot: string, fournisseur: string) => `BC_${[chantier, lot, fournisseur].map((x) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9]+/g, "")).join("_")}.xlsx`;
+export const cheminCommandes = (chantier: string) => `Chantiers/${chantier}/05 Commandes/`;
+
+export interface OffreRetenue { fournisseur: string; date: string; lignes: LigneCommande[]; acompte: number; transportNonCompris: boolean }
+const OFFRES_EXPLICITES: Record<string, Omit<OffreRetenue, "lignes"> & { total: number }> = {
+  "avenue-des-tilleuls|Toiture": { fournisseur: "Toitures Hainaut", date: "2026-12-05", total: 68400, acompte: 30, transportNonCompris: false },
+  "avenue-des-tilleuls|Parachèvements": { fournisseur: "Plafonnage Mertens", date: "2027-02-24", total: 117300, acompte: 0, transportNonCompris: true },
+};
+
+/** Offre retenue en soumission pour un lot sous-traité (validité : 90 jours). */
+export function offreRetenue(ch: Chantier, lot: string): OffreRetenue | null {
+  if (!LOT_SOUS_TRAITE[lot]) return null;
+  const e = OFFRES_EXPLICITES[`${ch.id}|${lot}`];
+  if (e) return { fournisseur: e.fournisseur, date: e.date, acompte: e.acompte, transportNonCompris: e.transportNonCompris, lignes: lignesPour(lot, e.total) };
+  const prevu = ch.lots.find((l) => l.nom === lot)?.prevu ?? 0;
+  const st = SOUS_TRAITANTS.find((s) => s.lot === lot);
+  const d = new Date(ch.figeLe); d.setUTCDate(d.getUTCDate() - 15);
+  return { fournisseur: st?.nom ?? "Sous-traitant", date: d.toISOString().slice(0, 10), acompte: 0, transportNonCompris: false, lignes: lignesPour(lot, Math.round(prevu * 0.97)) };
+}
+
 let cn = 0;
-const C = (chantierId: string, date: string, fournisseur: string, lot: string, montant: number, statut: Commande["statut"] = "Confirmée"): Commande => { cn++; return { id: "c" + cn, chantierId, num: `BC-${date.slice(0, 4)}-${String(100 + cn).padStart(4, "0")}`, date, fournisseur, lot, montant, statut }; };
+const perYear: Record<string, number> = {};
+const C = (chantierId: string, date: string, fournisseur: string, lot: string, montant: number, statut: StatutCommande = "Confirmée"): Commande => {
+  cn++; const y = date.slice(0, 4); perYear[y] = (perYear[y] ?? 0) + 1;
+  const type: TypeCommande = FOURNISSEURS.some((f) => f.nom === fournisseur) ? "Fourniture" : "Sous-traitance";
+  const ch = CHANTIERS.find((c) => c.id === chantierId);
+  const nom = ch?.nom ?? chantierId;
+  return { id: "c" + cn, chantierId, num: `CMD-${y}-${String(perYear[y]).padStart(3, "0")}`, date, type, fournisseur, lot, lignes: lignesPour(lot, montant, type === "Fourniture"),
+    delai: "Selon planning du chantier", demarrage: ch?.lots.find((l) => l.nom === lot)?.demarrage ?? date, paiement: CONDITIONS_DEREY.paiement, contact: USERS.find((u) => u.id === ch?.gestionnaire)?.nom ?? "", adresse: ADRESSES[chantierId] ?? "",
+    statut, alertes: [], fichier: fichierCommande(nom, lot, fournisseur), chemin: cheminCommandes(nom) };
+};
 
 export const COMMANDES: Commande[] = [
-  C("avenue-des-tilleuls", "2026-04-20", "Terrassements Collard", GO, 42000), C("avenue-des-tilleuls", "2026-04-24", "Béton Hainaut (fournisseur)", GO, 210000),
-  C("avenue-des-tilleuls", "2026-07-15", "Toitures Hainaut", TO, 68000), C("avenue-des-tilleuls", "2026-08-03", "Alu Concept", ME, 118000),
+  C("avenue-des-tilleuls", "2026-04-20", "Terrassements Collard", GO, 42000), C("avenue-des-tilleuls", "2026-04-24", "Béton Hainaut", GO, 210000),
+  C("avenue-des-tilleuls", "2026-08-03", "Alu Concept", ME, 118000),
   C("avenue-des-tilleuls", "2026-10-12", "Électricité Lemaire", TE, 52000), C("avenue-des-tilleuls", "2026-10-19", "Chauffage Wauters", TE, 38000, "Envoyée"),
-  C("chemin-du-moulin", "2026-09-21", "Terrassements Collard", GO, 30000), C("chemin-du-moulin", "2026-09-28", "Béton Hainaut (fournisseur)", GO, 125000),
+  C("chemin-du-moulin", "2026-09-21", "Terrassements Collard", GO, 30000), C("chemin-du-moulin", "2026-09-28", "Béton Hainaut", GO, 125000),
   C("chemin-du-moulin", "2027-01-11", "Toitures Hainaut", TO, 44000), C("chemin-du-moulin", "2027-02-08", "Châssis Delvaux", ME, 72000, "Envoyée"),
-  C("rue-de-la-station", "2026-11-25", "Terrassements Collard", GO, 38000), C("rue-de-la-station", "2026-11-30", "Béton Hainaut (fournisseur)", GO, 160000),
+  C("rue-de-la-station", "2026-11-25", "Terrassements Collard", GO, 38000), C("rue-de-la-station", "2026-11-30", "Béton Hainaut", GO, 160000),
   C("rue-de-la-station", "2027-01-04", "Toitures Hainaut", TO, 54000), C("rue-de-la-station", "2027-01-18", "Alu Concept", ME, 93000),
   C("rue-de-la-station", "2027-02-08", "Électricité Lemaire", TE, 64560), C("rue-de-la-station", "2027-02-15", "Chauffage Wauters", TE, 73500),
   C("clos-des-erables", "2026-12-21", "Terrassements Collard", GO, 58000), C("clos-des-erables", "2027-01-25", "Toitures Hainaut", TO, 95000),
   C("clos-des-erables", "2027-02-01", "Alu Concept", ME, 198000), C("clos-des-erables", "2027-02-22", "Châssis Delvaux", ME, 38000, "Envoyée"),
   C("clos-des-erables", "2027-02-10", "Électricité Lemaire", TE, 78000), C("clos-des-erables", "2027-02-17", "Chauffage Wauters", TE, 90000),
   C("clos-des-erables", "2027-03-01", "Plafonnage Mertens", PA, 86000), C("clos-des-erables", "2027-03-08", "Carrelages du Brabant", PA, 68000, "Envoyée"),
+  C("chemin-du-moulin", "2027-03-12", "Électricité Lemaire", TE, 79400, "Brouillon"),
+  C("rue-longue", "2027-03-15", "Béton Hainaut", GO, 46800, "Brouillon"),
+  C("rue-de-la-station", "2027-03-16", "Plafonnage Mertens", PA, 82000, "Brouillon"),
 ];
 
 const RUES = ["Rue des Champs", "Avenue Royale", "Rue du Moulin", "Place du Marché", "Rue de l'Église", "Chaussée de Mons", "Rue des Prés", "Clos des Saules", "Rue Haute-Voie", "Avenue des Lilas", "Rue du Pont", "Rue de Namur"];
