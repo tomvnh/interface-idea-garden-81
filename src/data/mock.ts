@@ -7,6 +7,7 @@ export const USERS = [
   { id: "VD", nom: "Vincent", role: "Deviseur" },
   { id: "PS", nom: "Perrine", role: "Acheteuse" },
   { id: "MD", nom: "Marc", role: "Direction" },
+  { id: "OB", nom: "Olivier", role: "Achats et entrepôts" },
 ];
 
 /** Date fictive « aujourd'hui » de la démo. */
@@ -49,6 +50,7 @@ export interface Ref { label: string; prix: number }
 export interface Line {
   id: string; lot: number; designation: string; unite: string; qte: number;
   pu: number | null; fourniture: number | null; heures: number | null; st: number | null;
+  commentaire?: string; heuresRetenues?: number | null;
   source: string; sourceDate: string; conf: Conf; refs: Ref[]; valide: boolean;
 }
 
@@ -198,6 +200,13 @@ export const AGENTS = [
 
 AGENTS.push({ id: "commandes", nom: "Commandes", desc: "Remplit le bon de commande à partir de l'offre retenue et signale les clauses contraires aux conditions Derey", version: "v1.2", modifPar: "PS", modifLe: "08/03/2027",
   instructions: "Quand un lot est à commander sur un chantier gagné :\n\n1. Pars de l'offre retenue en soumission, ou de la nouvelle offre si le lot a été reconsulté.\n2. Recopie les lignes, les quantités et les prix unitaires sans les modifier.\n3. Préremplis les conditions Derey : paiement, contact, adresse du chantier, date de démarrage du lot.\n4. Signale dans « Points à vérifier » : un acompte, un transport non compris, une offre dont la validité est dépassée, une quantité différente du métré.\n5. Tu ne choisis jamais le fournisseur et tu n'envoies rien : un humain relit et envoie le bon." });
+
+AGENTS.push(
+  { id: "conversion", nom: "Conversion du bordereau", desc: "Reprend le bordereau de l'architecte dans le modèle Excel Derey, sans perdre de ligne.", version: "v1.0", modifPar: "BV", modifLe: "12/03/2027",
+    instructions: "Tu convertis le bordereau de l'architecte dans le modèle Excel Derey.\n\n1. Identifie les colonnes N°, Désignation, Unité et Quantité, quel que soit leur nom.\n2. Conserve chaque ligne et chaque titre de lot, sans modifier les quantités.\n3. Propose une correspondance colonne par colonne avec une confiance explicite.\n4. Place dans « Lignes non placées » tout ce que tu ne sais pas rattacher.\n5. Ne crée le fichier Derey qu'après validation humaine de la conversion." },
+  { id: "avancements", nom: "États d'avancement", desc: "Reprend les quantités des sous-traitants et les facture aux prix de vente Derey.", version: "v1.0", modifPar: "MD", modifLe: "15/03/2027",
+    instructions: "Chaque mois, lis les états d'avancement reçus des sous-traitants.\n\n1. Rattache chaque quantité extraite à la bonne ligne du bordereau Derey.\n2. Applique le prix de vente Derey, jamais le prix d'achat du sous-traitant.\n3. Signale « Supplément possible » dès que le cumul dépasse la quantité prévue.\n4. Pour les lots en propre, laisse le gestionnaire saisir le pourcentage ou la quantité réalisée.\n5. Ne génère et n'envoie l'état au client qu'après contrôle humain." },
+);
 
 export const TAUX = [
   { type: "Ouvrier qualifié", taux: 52 }, { type: "Chef d'équipe", taux: 61 }, { type: "Manœuvre", taux: 44 }, { type: "Conducteur d'engin", taux: 58 },
@@ -367,3 +376,37 @@ export const FOURNISSEURS = [
   { nom: "Matériaux Dumont (fournisseur)", email: "achats@dumont-materiaux.exemple.be" },
   { nom: "Négoce Lambrechts (fournisseur)", email: "vente@lambrechts.exemple.be" },
 ];
+
+/* ───────────── États d'avancement ───────────── */
+
+export interface LigneAvancement {
+  id: string; lot: string; designation: string; unite: string;
+  qtePrevue: number; qteAvant: number; qteMois: number; puVente: number;
+  origine: "Sous-traitant" | "Derey"; sousTraitant?: string; fichier?: string;
+}
+export interface EtatAvancement {
+  id: string; chantierId: string; mois: string; statut: "Brouillon" | "Envoyé";
+  lignes: LigneAvancement[];
+}
+
+const RATIOS_AVANCEMENT: Record<string, Record<string, number>> = {
+  "2027-01": { [GO]: 0.35, [TO]: 0.1, [ME]: 0.1, [TE]: 0.05, [PA]: 0 },
+  "2027-02": { [GO]: 0.15, [TO]: 0.1, [ME]: 0.1, [TE]: 0.05, [PA]: 0 },
+};
+
+/** Deux mois cohérents avec les lots et les prix de vente de Clos des Érables. */
+export const ETATS_AVANCEMENT: EtatAvancement[] = Object.entries(RATIOS_AVANCEMENT).map(([mois, ratios], mi) => {
+  const ch = CHANTIERS.find((c) => c.id === "clos-des-erables")!;
+  const lignes = ch.lots.flatMap((lot) => {
+    const ratio = ratios[lot.nom] ?? 0;
+    const avantRatio = mi === 0 ? 0 : (RATIOS_AVANCEMENT["2027-01"]?.[lot.nom] ?? 0);
+    return scaleLignes(TPL[lot.nom]!, lot.vente).map((l, i): LigneAvancement => ({
+      id: `${mois}-${l.ref}`, lot: lot.nom, designation: l.designation, unite: l.unite,
+      qtePrevue: l.qte, qteAvant: r2(l.qte * avantRatio), qteMois: r2(l.qte * ratio), puVente: l.pu,
+      origine: lot.nom === GO ? "Derey" : "Sous-traitant",
+      ...(lot.nom === GO ? {} : { sousTraitant: OFFRANT[lot.nom], fichier: `Avancement_${slug(lot.nom)}_${mois}.xlsx` }),
+      ...(mois === "2027-02" && lot.nom === TO && i === 1 ? { qteAvant: r2(l.qte * 0.95), qteMois: r2(l.qte * 0.1) } : {}),
+    }));
+  });
+  return { id: `ea-${mois}`, chantierId: ch.id, mois, statut: "Envoyé", lignes };
+});

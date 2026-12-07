@@ -1,16 +1,27 @@
 import { Link } from "@tanstack/react-router";
-import { BarChart3, BookOpen, Bot, FolderKanban, HardHat, Users } from "lucide-react";
+import { BarChart3, BookOpen, Bot, Building2, FolderKanban, HardHat, Users } from "lucide-react";
 import type { ReactNode } from "react";
+import { Switch } from "@/components/ui/switch";
+import { useStore } from "@/lib/store";
 
 const NAV = [
-  { to: "/dossiers", label: "Dossiers", icon: FolderKanban },
-  { to: "/bible", label: "Bible de prix", icon: BookOpen },
-  { to: "/agents", label: "Agents et règles", icon: Bot },
-  { to: "/sous-traitants", label: "Sous-traitants", icon: Users },
-  { to: "/pilotage", label: "Pilotage", icon: BarChart3 },
+  { to: "/dossiers", label: "Dossiers", icon: FolderKanban, version: "V1" },
+  { to: "/chantiers", label: "Chantiers", icon: Building2, version: "V3" },
+  { to: "/bible", label: "Bible de prix", icon: BookOpen, version: "V2" },
+  { to: "/sous-traitants", label: "Sous-traitants", icon: Users, version: "V1" },
+  { to: "/agents", label: "Agents et règles", icon: Bot, version: "V1" },
+  { to: "/pilotage", label: "Pilotage", icon: BarChart3, version: "V3" },
 ] as const;
 
+export function VersionTag({ version }: { version: "V1" | "V2" | "V3" }) {
+  const show = useStore((s) => s.showVersions);
+  if (!show) return null;
+  return <span className="ml-auto rounded border bg-background px-1 py-px font-mono text-[9px] font-medium leading-3 text-muted-foreground">{version}</span>;
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
+  const show = useStore((s) => s.showVersions);
+  const setShow = useStore((s) => s.setShowVersions);
   return (
     <div className="min-h-screen bg-surface">
       <aside className="fixed inset-y-0 left-0 z-20 flex w-60 flex-col border-r bg-sidebar">
@@ -21,7 +32,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <nav className="flex-1 space-y-0.5 px-3">
           {NAV.map((n) => (
             <Link key={n.to} to={n.to} className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground" activeProps={{ className: "bg-sidebar-accent !text-sidebar-accent-foreground font-medium" }}>
-              <n.icon className="h-4 w-4" />{n.label}
+              <n.icon className="h-4 w-4 shrink-0" /><span>{n.label}</span><VersionTag version={n.version} />
             </Link>
           ))}
         </nav>
@@ -30,7 +41,14 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="text-sm leading-tight"><div className="font-medium">Benoît V.</div><div className="text-xs text-muted-foreground">Directeur commercial</div></div>
         </div>
       </aside>
-      <main className="ml-60 min-w-0">{children}</main>
+      <main className="ml-60 min-w-0">
+        <div className="sticky top-0 z-30 flex h-12 items-center justify-end border-b bg-background/95 px-8 backdrop-blur">
+          <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
+            <span>Afficher les versions</span><Switch checked={show} onCheckedChange={setShow} aria-label="Afficher les versions" />
+          </label>
+        </div>
+        {children}
+      </main>
     </div>
   );
 }

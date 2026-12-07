@@ -15,6 +15,7 @@ import { Route as AgentsIndexRouteImport } from './routes/agents.index'
 import { Route as AgentsIdRouteImport } from './routes/agents.$id'
 import { Route as BibleIndexRouteImport } from './routes/bible.index'
 import { Route as BibleIdRouteImport } from './routes/bible.$id'
+import { Route as ChantiersIndexRouteImport } from './routes/chantiers.index'
 import { Route as DossiersIndexRouteImport } from './routes/dossiers.index'
 import { Route as DossiersIdRouteImport } from './routes/dossiers.$id'
 import { Route as PilotageIndexRouteImport } from './routes/pilotage.index'
@@ -50,6 +51,11 @@ const BibleIdRoute = BibleIdRouteImport.update({
   path: '/bible/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ChantiersIndexRoute = ChantiersIndexRouteImport.update({
+  id: '/chantiers/',
+  path: '/chantiers/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DossiersIndexRoute = DossiersIndexRouteImport.update({
   id: '/dossiers/',
   path: '/dossiers/',
@@ -79,6 +85,7 @@ export interface FileRoutesByFullPath {
   '/dossiers/$id': typeof DossiersIdRoute
   '/agents/': typeof AgentsIndexRoute
   '/bible/': typeof BibleIndexRoute
+  '/chantiers/': typeof ChantiersIndexRoute
   '/dossiers/': typeof DossiersIndexRoute
   '/pilotage/': typeof PilotageIndexRoute
   '/pilotage/chantiers/$id': typeof PilotageChantiersIdRoute
@@ -91,6 +98,7 @@ export interface FileRoutesByTo {
   '/dossiers/$id': typeof DossiersIdRoute
   '/agents': typeof AgentsIndexRoute
   '/bible': typeof BibleIndexRoute
+  '/chantiers': typeof ChantiersIndexRoute
   '/dossiers': typeof DossiersIndexRoute
   '/pilotage': typeof PilotageIndexRoute
   '/pilotage/chantiers/$id': typeof PilotageChantiersIdRoute
@@ -104,6 +112,7 @@ export interface FileRoutesById {
   '/dossiers/$id': typeof DossiersIdRoute
   '/agents/': typeof AgentsIndexRoute
   '/bible/': typeof BibleIndexRoute
+  '/chantiers/': typeof ChantiersIndexRoute
   '/dossiers/': typeof DossiersIndexRoute
   '/pilotage/': typeof PilotageIndexRoute
   '/pilotage/chantiers/$id': typeof PilotageChantiersIdRoute
@@ -118,6 +127,7 @@ export interface FileRouteTypes {
     | '/dossiers/$id'
     | '/agents/'
     | '/bible/'
+    | '/chantiers/'
     | '/dossiers/'
     | '/pilotage/'
     | '/pilotage/chantiers/$id'
@@ -130,6 +140,7 @@ export interface FileRouteTypes {
     | '/dossiers/$id'
     | '/agents'
     | '/bible'
+    | '/chantiers'
     | '/dossiers'
     | '/pilotage'
     | '/pilotage/chantiers/$id'
@@ -142,6 +153,7 @@ export interface FileRouteTypes {
     | '/dossiers/$id'
     | '/agents/'
     | '/bible/'
+    | '/chantiers/'
     | '/dossiers/'
     | '/pilotage/'
     | '/pilotage/chantiers/$id'
@@ -155,6 +167,7 @@ export interface RootRouteChildren {
   DossiersIdRoute: typeof DossiersIdRoute
   AgentsIndexRoute: typeof AgentsIndexRoute
   BibleIndexRoute: typeof BibleIndexRoute
+  ChantiersIndexRoute: typeof ChantiersIndexRoute
   DossiersIndexRoute: typeof DossiersIndexRoute
   PilotageIndexRoute: typeof PilotageIndexRoute
   PilotageChantiersIdRoute: typeof PilotageChantiersIdRoute
@@ -204,6 +217,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BibleIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/chantiers/': {
+      id: '/chantiers/'
+      path: '/chantiers'
+      fullPath: '/chantiers/'
+      preLoaderRoute: typeof ChantiersIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/dossiers/': {
       id: '/dossiers/'
       path: '/dossiers'
@@ -243,6 +263,7 @@ const rootRouteChildren: RootRouteChildren = {
   DossiersIdRoute: DossiersIdRoute,
   AgentsIndexRoute: AgentsIndexRoute,
   BibleIndexRoute: BibleIndexRoute,
+  ChantiersIndexRoute: ChantiersIndexRoute,
   DossiersIndexRoute: DossiersIndexRoute,
   PilotageIndexRoute: PilotageIndexRoute,
   PilotageChantiersIdRoute: PilotageChantiersIdRoute,

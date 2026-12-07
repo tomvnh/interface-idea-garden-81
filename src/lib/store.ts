@@ -21,6 +21,10 @@ interface State {
   commandes: Commande[];
   devisHist: DevisHist[];
   offres: OffreRetenue[];
+  conversions: Record<string, { path: string; date: string }>;
+  showVersions: boolean;
+  validateConversion: (id: string, path: string) => void;
+  setShowVersions: (show: boolean) => void;
   /** Crée ou met à jour un bon de commande. */
   saveCommande: (c: Commande) => void;
   setStatutCommande: (id: string, statut: StatutCommande) => void;
@@ -61,6 +65,10 @@ export const useStore = create<State>((set, get) => ({
   commandes: COMMANDES,
   devisHist: DEVIS_HIST,
   offres: OFFRES_RETENUES,
+  conversions: Object.fromEntries(DOSSIERS.filter((d) => d.id !== "rue-du-parc").map((d) => [d.id, { path: `Offres/${d.nom}/03 Bordereau/Bordereau_Derey_${d.nom.replace(/ /g, "_")}.xlsx`, date: "02/02/2027" }])),
+  showVersions: false,
+  validateConversion: (id, path) => set((s) => ({ conversions: { ...s.conversions, [id]: { path, date: nowStr() } } })),
+  setShowVersions: (show) => set({ showVersions: show }),
   saveCommande: (c) => set((s) => ({ commandes: s.commandes.some((x) => x.id === c.id) ? s.commandes.map((x) => (x.id === c.id ? c : x)) : [...s.commandes, c] })),
   setStatutCommande: (id, statut) => set((s) => ({ commandes: s.commandes.map((c) => (c.id === id ? { ...c, statut } : c)) })),
   markWon: (id) => {
