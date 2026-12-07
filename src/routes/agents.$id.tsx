@@ -16,7 +16,7 @@ import { sleep } from "@/components/dossier/bits";
 
 export const Route = createFileRoute("/agents/$id")({
   loader: ({ params }) => { const a = AGENTS.find((x) => x.id === params.id); if (!a) throw notFound(); return a; },
-  head: ({ loaderData }) => ({ meta: [{ title: loaderData ? `Agent ${loaderData.nom} · Chiffrage Derey` : "Agent introuvable" }, { name: "description", content: "Instructions, règles et versions d'un agent IA." }, { property: "og:title", content: loaderData ? `Agent ${loaderData.nom}` : "Agent introuvable" }, { property: "og:description", content: "Instructions, règles et versions d'un agent IA." }] }),
+  head: ({ loaderData }) => ({ meta: [{ title: loaderData ? `Agent ${loaderData.nom} · Chiffrage Derey` : "Agent introuvable" }, { name: "description", content: "Instructions, règles et versions d'un agent IA." }, { property: "og:title", content: loaderData ? `Agent ${loaderData.nom}` : "Agent introuvable" }, { property: "og:description", content: "Instructions, règles et versions d'un agent IA." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   component: Page,
 });
 

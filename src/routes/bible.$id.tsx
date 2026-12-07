@@ -8,7 +8,7 @@ import { fmtDate, fmtEur, fmtNum, monthsOld } from "@/lib/format";
 
 export const Route = createFileRoute("/bible/$id")({
   loader: ({ params }) => { const item = BIBLE.find((b) => b.id === params.id); if (!item) throw notFound(); return item; },
-  head: ({ loaderData }) => ({ meta: [{ title: loaderData ? `${loaderData.code} · Bible de prix` : "Prix introuvable" }, { name: "description", content: "Fiche d'un prix de la Bible : évolution et utilisations." }, { property: "og:title", content: loaderData ? `${loaderData.code} · Bible de prix` : "Prix introuvable" }, { property: "og:description", content: "Fiche d'un prix de la Bible : évolution et utilisations." }] }),
+  head: ({ loaderData }) => ({ meta: [{ title: loaderData ? `${loaderData.code} · Bible de prix` : "Prix introuvable" }, { name: "description", content: "Fiche d'un prix de la Bible : évolution et utilisations." }, { property: "og:title", content: loaderData ? `${loaderData.code} · Bible de prix` : "Prix introuvable" }, { property: "og:description", content: "Fiche d'un prix de la Bible : évolution et utilisations." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   component: PrixPage,
 });
 
@@ -30,7 +30,7 @@ function PrixPage() {
           </div>
         </div>
         <div className="space-y-4">
-          <div className="rounded-lg border bg-background"><div className="border-b px-4 py-3 text-sm font-medium">Utilisé dans {b.utilisations} dossiers</div>{used.map((d) => <Link key={d.id} to="/dossiers/$id" params={{ id: d.id }} search={{ tab: "bordereau" }} className="flex justify-between border-b px-4 py-2.5 text-sm last:border-b-0 hover:bg-accent/40"><span>{d.nom}</span><span className="text-muted-foreground">{d.architecte}</span></Link>)}</div>
+          <div className="rounded-lg border bg-background"><div className="border-b px-4 py-3 text-sm font-medium">Utilisé dans {b.utilisations} dossiers</div>{used.map((d) => <Link key={d.id} to="/dossiers/$id" params={{ id: d.id }} search={{ tab: d.id === "rue-du-parc" ? "conversion" : "bordereau" }} className="flex justify-between border-b px-4 py-2.5 text-sm last:border-b-0 hover:bg-accent/40"><span>{d.nom}</span><span className="text-muted-foreground">{d.architecte}</span></Link>)}</div>
           <div className="rounded-lg border bg-background p-4"><div className="text-sm font-medium">Document d'origine</div><div className="mt-2 flex items-center gap-2 text-sm"><FileText className="h-4 w-4 text-bad" />{b.source}.pdf</div></div>
         </div>
       </div>

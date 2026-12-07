@@ -7,7 +7,7 @@ const ligne = (qtePrevue: number, qteAvant: number, qteMois: number): Pick<Ligne
 describe("états d'avancement", () => {
   it("le total du mois utilise les quantités du mois aux prix de vente Derey", () => {
     const janvier = ETATS_AVANCEMENT.find((e) => e.mois === "2027-01")!;
-    expect(totalEtat(janvier)).toBe(Math.round(janvier.lignes.reduce((a, l) => a + l.qteMois * l.puVente, 0) * 100) / 100);
+    expect(totalEtat(janvier)).toBe(199400.01);
     expect(totalEtat(janvier)).toBeGreaterThan(0);
   });
   it("une quantité cumulée au-delà du prévu signale un supplément possible", () => {

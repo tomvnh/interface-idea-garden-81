@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { LINE_REASONS, LOTS, type Line } from "@/data/mock";
+import { LINE_REASONS, type Line } from "@/data/mock";
 import { stats, useLines, useStore } from "@/lib/store";
 import { fmtEur } from "@/lib/format";
 import { Spreadsheet, type SheetHandle } from "./Spreadsheet";

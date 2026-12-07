@@ -19,7 +19,7 @@ import { brouillons, lotsACommander } from "@/lib/commandes";
 import { daysUntil, fmtDate } from "@/lib/format";
 
 export const Route = createFileRoute("/dossiers/")({
-  head: () => ({ meta: [{ title: "Dossiers · Chiffrage Derey" }, { name: "description", content: "Suivi des demandes de prix, de la réception à l'envoi." }, { property: "og:title", content: "Dossiers · Chiffrage Derey" }, { property: "og:description", content: "Suivi des demandes de prix, de la réception à l'envoi." }] }),
+  head: () => ({ meta: [{ title: "Dossiers · Chiffrage Derey" }, { name: "description", content: "Suivi des demandes de prix, de la réception à l'envoi." }, { property: "og:title", content: "Dossiers · Chiffrage Derey" }, { property: "og:description", content: "Suivi des demandes de prix, de la réception à l'envoi." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   component: DossiersPage,
 });
 
@@ -51,7 +51,7 @@ function DossiersPage() {
         <Select value={resp} onValueChange={setResp}><SelectTrigger className="w-48 bg-background"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="tous">Tous les responsables</SelectItem>{USERS.map((u) => <SelectItem key={u.id} value={u.id}>{u.nom} ({u.id})</SelectItem>)}</SelectContent></Select>
         <Select value={ech} onValueChange={setEch}><SelectTrigger className="w-48 bg-background"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="toutes">Toutes les échéances</SelectItem><SelectItem value="7">Moins de 7 jours</SelectItem><SelectItem value="30">Moins de 30 jours</SelectItem></SelectContent></Select>
       </div>
-      <DndContext sensors={sensors} onDragEnd={onEnd}>
+      <DndContext id="dossiers-kanban" sensors={sensors} onDragEnd={onEnd}>
         <div className="overflow-x-auto px-8 pb-8"><div className="grid grid-cols-7 gap-3" style={{ minWidth: 1400 }}>
           {ETAPES.map((et) => <Column key={et} etape={et} items={filtered.filter((d) => d.etape === et)} />)}
           <Column etape={GAGNE} items={gagnes.filter((d) => (d.nom + d.architecte).toLowerCase().includes(q.toLowerCase()) && (resp === "tous" || d.resp === resp))} />
@@ -85,7 +85,7 @@ function Card({ d }: { d: Dossier }) {
   const pct = PROGRESS[d.id] ?? 0;
   return (
     <div ref={setNodeRef} {...listeners} {...attributes} style={{ transform: CSS.Translate.toString(transform) }}
-      onClick={() => nav({ to: "/dossiers/$id", params: { id: d.id }, search: { tab: d.id === "rue-du-parc" ? "bordereau" : "documents" } })}
+      onClick={() => nav({ to: "/dossiers/$id", params: { id: d.id }, search: { tab: d.id === "rue-du-parc" ? "conversion" : "documents" } })}
       className={`cursor-pointer rounded-lg border bg-card p-3 text-left transition hover:border-primary/50 ${isDragging ? "z-50 opacity-90 ring-2 ring-primary" : ""}`}>
       <div className="flex items-start justify-between gap-2"><div className="font-medium leading-tight">{d.nom}</div><div className="flex items-center gap-1">{d.etape === "Envoyé" && <IssueMenu d={d} />}<AppShellAvatar i={d.resp} /></div></div>
       <div className="mt-0.5 text-xs text-muted-foreground">{d.architecte}</div>
@@ -108,8 +108,9 @@ function WonCard({ d }: { d: Dossier }) {
   const commandes = useStore((s) => s.commandes);
   const aCommander = ch ? lotsACommander(ch, commandes).length : 0;
   const nbBrouillons = ch ? brouillons(ch.id, commandes).length : 0;
+  const open = () => { if (ch) void nav({ to: "/chantiers/$id", params: { id: ch.id }, search: { tab: "commandes" } }); };
   return (
-    <div role="link" tabIndex={0} onClick={() => nav({ to: "/dossiers/$id", params: { id: d.id }, search: { tab: "commandes" } })} onKeyDown={(e) => { if (e.key === "Enter") nav({ to: "/dossiers/$id", params: { id: d.id }, search: { tab: "commandes" } }); }}
+    <div role="link" tabIndex={0} onClick={open} onKeyDown={(e) => { if (e.key === "Enter") open(); }}
       className="cursor-pointer rounded-lg border bg-card p-3 text-left transition hover:border-primary/50">
       <div className="flex items-start justify-between gap-2"><div className="font-medium leading-tight">{d.nom}</div><AppShellAvatar i={d.resp} /></div>
       <div className="mt-0.5 text-xs text-muted-foreground">{d.architecte}</div>
@@ -132,7 +133,7 @@ function IssueMenu({ d }: { d: Dossier }) {
       <DropdownMenu>
         <DropdownMenuTrigger asChild><button aria-label="Issue du devis" className="rounded p-0.5 text-muted-foreground hover:bg-secondary hover:text-foreground"><MoreHorizontal className="h-4 w-4" /></button></DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuItem onSelect={() => { const id = won(d.id); if (id) toast.success("Chantier créé, prix figés", { description: d.nom, action: { label: "Ouvrir les commandes", onClick: () => void router.navigate({ to: "/dossiers/$id", params: { id: d.id }, search: { tab: "commandes" } }) } }); }}><Trophy className="h-4 w-4 text-ok" />Marquer gagné</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => { const id = won(d.id); if (id) toast.success("Chantier créé, prix figés", { description: d.nom, action: { label: "Ouvrir le chantier", onClick: () => void router.navigate({ to: "/chantiers/$id", params: { id }, search: { tab: "commandes" } }) } }); }}><Trophy className="h-4 w-4 text-ok" />Marquer gagné</DropdownMenuItem>
           <DropdownMenuItem onSelect={() => { lost(d.id); toast(`${d.nom} marqué perdu`); }}><XCircle className="h-4 w-4 text-bad" />Marquer perdu</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

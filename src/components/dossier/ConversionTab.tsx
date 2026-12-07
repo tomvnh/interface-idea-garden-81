@@ -49,7 +49,7 @@ export function ConversionTab({ dossierId, nom, onValide }: { dossierId: string;
             <div key={c.id} className="grid grid-cols-[minmax(0,1fr)_20px_minmax(0,1fr)] items-center gap-2 px-4 py-3 text-sm">
               <div><div className="font-medium">{c.source}</div><Badge variant={c.confiance >= 90 ? "ok" : "warn"} className="mt-1">{c.confiance} % de confiance</Badge></div>
               <ArrowRight className="h-4 w-4 text-muted-foreground" />
-              <Select value={mapping[c.id]} onValueChange={(v) => setMapping((m) => ({ ...m, [c.id]: v }))}><SelectTrigger className="h-8 w-full"><SelectValue /></SelectTrigger><SelectContent>{c.options.map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select>
+              <Select value={mapping[c.id] ?? c.cible} onValueChange={(v) => setMapping((m) => ({ ...m, [c.id]: v }))}><SelectTrigger className="h-8 w-full"><SelectValue /></SelectTrigger><SelectContent>{c.options.map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select>
             </div>
           ))}</div>
         </section>

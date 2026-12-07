@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { Check, FileUp, Pencil, Search, X } from "lucide-react";
 import { toast } from "sonner";
-import { PageHeader, EmptyState } from "@/components/AppShell";
+import { PageHeader, EmptyState, VersionTag } from "@/components/AppShell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,7 +12,7 @@ import { BIBLE, COUVERTURE, PROPOSITIONS } from "@/data/mock";
 import { fmtDate, fmtEur, fmtNum, monthsOld } from "@/lib/format";
 
 export const Route = createFileRoute("/bible/")({
-  head: () => ({ meta: [{ title: "Bible de prix · Chiffrage Derey" }, { name: "description", content: "Prix de référence internes de Derey, par lot." }, { property: "og:title", content: "Bible de prix · Chiffrage Derey" }, { property: "og:description", content: "Prix de référence internes de Derey, par lot." }] }),
+  head: () => ({ meta: [{ title: "Bible de prix · Chiffrage Derey" }, { name: "description", content: "Prix de référence internes de Derey, par lot." }, { property: "og:title", content: "Bible de prix · Chiffrage Derey" }, { property: "og:description", content: "Prix de référence internes de Derey, par lot." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   component: BiblePage,
 });
 
@@ -38,7 +38,7 @@ function BiblePage() {
           <div className="mt-4 grid grid-cols-4 gap-6">{COUVERTURE.map((c) => <div key={c.lot}><div className="mb-1.5 flex justify-between text-sm"><span>{c.lot}</span><span className="font-semibold">{c.pct} %</span></div><div className="h-2 rounded-full bg-secondary"><div className={`h-2 rounded-full ${c.pct >= 60 ? "bg-ok" : c.pct >= 40 ? "bg-warn" : "bg-bad"}`} style={{ width: `${c.pct}%` }} /></div></div>)}</div>
         </div>
         <Tabs defaultValue="tous">
-          <TabsList><TabsTrigger value="tous">Tous les prix</TabsTrigger><TabsTrigger value="valider">À valider ({props.length})</TabsTrigger><TabsTrigger value="imports">Imports</TabsTrigger></TabsList>
+          <TabsList><TabsTrigger value="tous">Tous les prix<VersionTag version="V2" /></TabsTrigger><TabsTrigger value="valider">À valider ({props.length})<VersionTag version="V2" /></TabsTrigger><TabsTrigger value="imports">Imports<VersionTag version="V2" /></TabsTrigger></TabsList>
           <TabsContent value="tous" className="space-y-3">
             <div className="flex gap-2">
               <div className="relative w-72"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input className="bg-background pl-9" placeholder="Rechercher un code, un poste…" value={q} onChange={(e) => setQ(e.target.value)} /></div>

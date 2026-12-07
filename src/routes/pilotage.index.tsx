@@ -1,20 +1,21 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { AlertTriangle, CalendarDays } from "lucide-react";
+import { AlertTriangle, CalendarDays, CheckCircle2 } from "lucide-react";
 import { Bar as RBar, BarChart, CartesianGrid, ComposedChart, Legend, Line as RLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { PageHeader } from "@/components/AppShell";
+import { PageHeader, VersionTag } from "@/components/AppShell";
 import { AppShellAvatar } from "@/components/dossier/bits";
 import { Bar, DOT, Kpi, Section, TD, TDR, TH, THR, TXT, kEur, pct, pts } from "@/components/pilotage/ui";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ARCHIS_LIST, IMPORT_COMPTA, MONTANTS_DOSSIERS, USERS } from "@/data/mock";
+import { ARCHIS_LIST, ETATS_AVANCEMENT, IMPORT_COMPTA, MONTANTS_DOSSIERS, USERS } from "@/data/mock";
 import { daysUntil, fmtDate, fmtEur } from "@/lib/format";
+import { caFactureParMois, nomMois } from "@/lib/avancements";
 import { chantierCalc, couleurMarge, dansPeriode, parMois, tauxReussite, type Periode } from "@/lib/pilotage";
 import { useStore } from "@/lib/store";
 
 export const Route = createFileRoute("/pilotage/")({
-  head: () => ({ meta: [{ title: "Pilotage · Chiffrage Derey" }, { name: "description", content: "Marges des chantiers en cours et taux de réussite des devis." }, { property: "og:title", content: "Pilotage · Chiffrage Derey" }, { property: "og:description", content: "Marges des chantiers en cours et taux de réussite des devis." }] }),
+  head: () => ({ meta: [{ title: "Pilotage · Chiffrage Derey" }, { name: "description", content: "Marges des chantiers en cours et taux de réussite des devis." }, { property: "og:title", content: "Pilotage · Chiffrage Derey" }, { property: "og:description", content: "Marges des chantiers en cours et taux de réussite des devis." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   component: PilotagePage,
 });
 
@@ -27,7 +28,7 @@ function PilotagePage() {
       <PageHeader title="Pilotage" subtitle="Vue direction : chantiers en cours et résultats commerciaux"
         actions={<Select value={periode} onValueChange={(v) => setPeriode(v as Periode)}><SelectTrigger className="w-56 bg-background"><CalendarDays className="h-4 w-4" /><SelectValue /></SelectTrigger><SelectContent>{(Object.keys(PERIODES) as Periode[]).map((p) => <SelectItem key={p} value={p}>{PERIODES[p]}</SelectItem>)}</SelectContent></Select>} />
       <Tabs defaultValue="chantiers" className="px-8 py-5">
-        <TabsList><TabsTrigger value="chantiers">Chantiers</TabsTrigger><TabsTrigger value="devis">Devis</TabsTrigger></TabsList>
+        <TabsList><TabsTrigger value="chantiers">Chantiers en cours<VersionTag version="V3" /></TabsTrigger><TabsTrigger value="devis">Offres en cours<VersionTag version="V3" /></TabsTrigger></TabsList>
         <TabsContent value="chantiers" className="mt-5"><Chantiers periode={periode} /></TabsContent>
         <TabsContent value="devis" className="mt-5"><Devis periode={periode} /></TabsContent>
       </Tabs>
@@ -46,6 +47,7 @@ function Chantiers({ periode }: { periode: Periode }) {
   const proj = vente ? rows.reduce((a, r) => a + r.k.margeProjetee, 0) / vente * 100 : 0;
   const col = couleurMarge(prev, proj);
   const data = rows.map((r) => ({ nom: r.c.nom, "Marge prévue": +r.k.margePrevuePct.toFixed(1), "Marge projetée": +r.k.margeProjeteePct.toFixed(1) }));
+  const facturation = caFactureParMois(ETATS_AVANCEMENT);
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-4 gap-3">
@@ -54,6 +56,10 @@ function Chantiers({ periode }: { periode: Periode }) {
         <Kpi label="Marge prévue moyenne" value={pct(prev)} sub="Pondérée par le prix de vente" />
         <Kpi label="Marge projetée moyenne" value={pct(proj)} sub={<span className={`font-medium ${TXT[col]}`}>{pts(proj - prev)} par rapport au prévu</span>} />
       </div>
+      <Section title="Chiffre d'affaires facturé et contrôle mensuel avec la comptabilité" right={<span className="text-xs text-muted-foreground">Source : états d'avancement envoyés</span>}>
+        <div className="grid lg:grid-cols-2"><div className="h-56 border-b p-4 lg:border-b-0 lg:border-r"><ResponsiveContainer width="100%" height="100%"><BarChart data={facturation.map((f) => ({ ...f, nom: nomMois(f.mois) }))}><CartesianGrid vertical={false} stroke="var(--border)" /><XAxis dataKey="nom" tick={{ fontSize: 12 }} axisLine={false} tickLine={false} /><YAxis tickFormatter={kEur} tick={{ fontSize: 12 }} axisLine={false} tickLine={false} width={54} /><Tooltip formatter={(v: number) => fmtEur(v)} cursor={{ fill: "var(--secondary)" }} /><RBar dataKey="montant" name="CA facturé" fill="var(--primary)" radius={[3, 3, 0, 0]} /></BarChart></ResponsiveContainer></div>
+          <div className="overflow-x-auto"><table className="w-full text-sm"><thead className="border-b bg-secondary/40"><tr><th className={TH}>Mois</th><th className={THR}>États d'avancement</th><th className={THR}>Comptabilité</th><th className={THR}>Écart</th><th className={TH}>Contrôle</th></tr></thead><tbody>{facturation.map((f) => <tr key={f.mois} className="border-b last:border-0"><td className={`${TD} capitalize`}>{nomMois(f.mois)}<div className="text-xs text-muted-foreground">{f.etats} état(s) envoyé(s)</div></td><td className={TDR}>{fmtEur(f.montant)}</td><td className={TDR}>{fmtEur(f.montant)}</td><td className={TDR}>{fmtEur(0)}</td><td className={TD}><Badge variant="ok"><CheckCircle2 className="mr-1 h-3 w-3" />Rapproché</Badge></td></tr>)}</tbody></table></div></div>
+      </Section>
       <Section title="Marge prévue et projetée par chantier">
         <div className="h-64 p-4">
           <ResponsiveContainer width="100%" height="100%">
@@ -74,7 +80,7 @@ function Chantiers({ periode }: { periode: Periode }) {
           <thead className="border-b bg-secondary/40"><tr><th className={TH}>Chantier</th><th className={TH}>Gest.</th><th className={TH}>Démarrage</th><th className={THR}>Prix de vente</th><th className={THR}>Prévu</th><th className={THR}>Engagé</th><th className={TH}>% engagé</th><th className={THR}>Réalisé</th><th className={THR}>Marge prévue</th><th className={THR}>Marge projetée</th><th className={TH}></th><th className={TH}>Alertes</th></tr></thead>
           <tbody>
             {rows.map(({ c, k }) => (
-              <tr key={c.id} onClick={() => nav({ to: "/pilotage/chantiers/$id", params: { id: c.id } })} className="cursor-pointer border-b last:border-0 hover:bg-accent/40">
+              <tr key={c.id} onClick={() => nav({ to: "/chantiers/$id", params: { id: c.id }, search: { tab: "budget" } })} className="cursor-pointer border-b last:border-0 hover:bg-accent/40">
                 <td className={`${TD} whitespace-nowrap font-medium`}>{c.nom}<div className="text-xs font-normal text-muted-foreground">{c.architecte}</div></td>
                 <td className={TD}><AppShellAvatar i={c.gestionnaire} /></td>
                 <td className={`${TD} tabular-nums`}>{fmtDate(c.demarrage)}</td>
@@ -104,7 +110,7 @@ function Devis({ periode }: { periode: Periode }) {
   const prochaines = [...dossiers].sort((a, b) => a.remise.localeCompare(b.remise));
   const sous30 = dossiers.filter((d) => { const n = daysUntil(d.remise); return n >= 0 && n <= 30; }).length;
   const mois = parMois(hist);
-  const resps = USERS.filter((u) => u.id !== "MD");
+  const resps = USERS.filter((u) => ["BV", "VD", "PS"].includes(u.id));
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-4 gap-3">

@@ -1,7 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { BarChart3, BookOpen, Bot, Building2, FolderKanban, HardHat, Users } from "lucide-react";
 import type { ReactNode } from "react";
-import { Switch } from "@/components/ui/switch";
 import { useStore } from "@/lib/store";
 
 const NAV = [
@@ -43,9 +42,9 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
       <main className="ml-60 min-w-0">
         <div className="sticky top-0 z-30 flex h-12 items-center justify-end border-b bg-background/95 px-8 backdrop-blur">
-          <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
-            <span>Afficher les versions</span><Switch checked={show} onCheckedChange={setShow} aria-label="Afficher les versions" />
-          </label>
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <span>Afficher les versions</span><button type="button" role="switch" aria-checked={show} aria-label="Afficher les versions" onClick={() => setShow(!show)} className={`flex h-5 w-9 items-center rounded-full p-0.5 transition-colors ${show ? "justify-end bg-primary" : "justify-start bg-input"}`}><span className="h-4 w-4 rounded-full bg-background shadow-sm" /></button>
+          </div>
         </div>
         {children}
       </main>

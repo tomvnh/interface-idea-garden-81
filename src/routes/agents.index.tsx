@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { AGENTS } from "@/data/mock";
 
 export const Route = createFileRoute("/agents/")({
-  head: () => ({ meta: [{ title: "Agents et règles · Chiffrage Derey" }, { name: "description", content: "Consignes des agents IA et règles de chiffrage communes." }, { property: "og:title", content: "Agents et règles · Chiffrage Derey" }, { property: "og:description", content: "Consignes des agents IA et règles de chiffrage communes." }] }),
+  head: () => ({ meta: [{ title: "Agents et règles · Chiffrage Derey" }, { name: "description", content: "Consignes des agents IA et règles de chiffrage communes." }, { property: "og:title", content: "Agents et règles · Chiffrage Derey" }, { property: "og:description", content: "Consignes des agents IA et règles de chiffrage communes." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   component: Page,
 });
 
