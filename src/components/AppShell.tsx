@@ -15,7 +15,7 @@ const NAV = [
 export function VersionTag({ version }: { version: "V1" | "V2" | "V3" }) {
   const show = useStore((s) => s.showVersions);
   if (!show) return null;
-  return <span className="ml-auto rounded border bg-background px-1 py-px font-mono text-[9px] font-medium leading-3 text-muted-foreground">{version}</span>;
+  return <span className="ml-auto rounded border bg-background px-1 py-px font-mono text-[9px] font-medium leading-3 text-muted-foreground">{version === "V3" ? "V3 · à préciser" : version}</span>;
 }
 
 export function AppShell({ children }: { children: ReactNode }) {

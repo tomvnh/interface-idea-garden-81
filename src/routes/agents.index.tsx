@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Bot } from "lucide-react";
 import { toast } from "sonner";
-import { PageHeader } from "@/components/AppShell";
+import { PageHeader, VersionTag } from "@/components/AppShell";
 import { MargesTable, TauxTable } from "@/components/Rules";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,9 @@ export const Route = createFileRoute("/agents/")({
   component: Page,
 });
 
+const AGENT_VERSION: Record<string, "V1" | "V2" | "V3"> = { lecture: "V1", conversion: "V1", points: "V1", "sous-traitants": "V1", chiffrage: "V2", bible: "V2", commandes: "V3", avancements: "V3" };
+const revision = (v: string) => `Révision ${v.split(".")[1] ?? v}`;
+
 function Page() {
   return (
     <div>
@@ -19,7 +22,7 @@ function Page() {
       <div className="space-y-8 px-8 py-6">
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{AGENTS.map((a) => (
           <Link key={a.id} to="/agents/$id" params={{ id: a.id }} className="rounded-lg border bg-background p-5 transition hover:border-primary/50">
-            <div className="flex items-center justify-between"><div className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent text-primary"><Bot className="h-5 w-5" /></div><Badge variant="secondary">{a.version}</Badge></div>
+            <div className="flex items-center justify-between"><div className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent text-primary"><Bot className="h-5 w-5" /></div><div className="flex items-center gap-2">{AGENT_VERSION[a.id] && <VersionTag version={AGENT_VERSION[a.id]!} />}<Badge variant="secondary">{revision(a.version)}</Badge></div></div>
             <div className="mt-3 font-medium">{a.nom}</div><p className="mt-1 text-sm text-muted-foreground">{a.desc}</p>
             <div className="mt-3 text-xs text-muted-foreground">Modifié par {a.modifPar} le {a.modifLe}</div>
           </Link>))}</div>
