@@ -1,6 +1,18 @@
 export type Conf = "vert" | "orange" | "rouge" | "gris";
-export type Etape = "Nouveau" | "Analyse" | "Prix demandés" | "Chiffrage" | "Validation" | "Envoyé";
-export const ETAPES: Etape[] = ["Nouveau", "Analyse", "Prix demandés", "Chiffrage", "Validation", "Envoyé"];
+/** Statuts du fichier « Récapitulatif des projets » de Derey. */
+export type Statut = "Dossier archi en cours" | "Offre à faire" | "Offre envoyée" | "Chantier en cours" | "Offre refusée" | "Dossier non suivi" | "Chantier en garantie" | "Chantier archivé";
+export const STATUTS: Statut[] = ["Dossier archi en cours", "Offre à faire", "Offre envoyée", "Chantier en cours", "Offre refusée", "Dossier non suivi", "Chantier en garantie", "Chantier archivé"];
+export const STATUTS_KANBAN: Statut[] = ["Dossier archi en cours", "Offre à faire", "Offre envoyée", "Chantier en cours"];
+export const STATUTS_HISTORIQUE: Statut[] = ["Offre refusée", "Dossier non suivi"];
+/** Étape de travail interne, visible seulement dans la fiche dossier. */
+export type Etape = "À lancer" | "Conversion" | "Points d'attention" | "Sous-traitants" | "Chiffrage" | "Prêt à envoyer";
+export const ETAPES: Etape[] = ["À lancer", "Conversion", "Points d'attention", "Sous-traitants", "Chiffrage", "Prêt à envoyer"];
+export const DEVISEURS = ["BV", "VD"];
+export const NATURES = ["construction neuve", "construction neuve et rénovation", "rénovation", "rénovation intérieure", "extension", "extension - rénovation", "transformation", "aménagement des abords", "isolation des façades"];
+export const RAISONS_REFUS = ["Projet abandonné", "Surévaluation archi", "Trop cher - entreprise déloyale", "Trop cher - entreprise loyale", "Sans nouvelle"];
+export const CONCURRENTS = ["Bâti-Hainaut", "Constructions Delforge", "Entreprise Marchal", "Lixon & Fils", "Batimons", "Maisons Dujardin", "Thiry Construct", "Rénov'Borinage", "Entreprises Wathelet", "Socobat", "Groupe Leclercq", "Bouvy Bâtiment", "Constructions du Centre", "Hennuyère de Travaux", "Atelier Gillain", "Cobelba Sud", "Entreprise Preudhomme", "Sambre Construct", "Bâtiments Lejeune", "Derkenne Frères"];
+/** Exercice des numéros d'offre : 2 chiffres de l'année + numéro d'ordre. */
+export const EXERCICE_OFFRES = 2026;
 
 export const USERS = [
   { id: "BV", nom: "Benoît", role: "Directeur commercial" },
@@ -14,30 +26,44 @@ export const USERS = [
 export const DEMO_TODAY = new Date("2027-02-13");
 
 export interface Dossier {
-  id: string; nom: string; architecte: string; remise: string; resp: string; etape: Etape;
-  offresAttendues: number; points: number; sansRef: number; analysing?: boolean;
-  /** Issue du devis : un dossier gagné passe dans la colonne « Gagné », un perdu quitte le Kanban. */
-  statut?: "gagne" | "perdu";
+  id: string; nom: string; numero: string; architecte: string;
+  /** Date promise par Derey. */
+  remise: string;
+  /** Deviseur. */
+  resp: string; statut: Statut; etape: Etape; proba: 1 | 2 | 3; points: number; analysing?: boolean;
   /** Dossier sans métré détaillé dans la démo : l'en-tête affiche les chiffres figés du chantier. */
   sansMetre?: boolean;
+  adresse?: string; client?: string; nature?: string; recuLe?: string; souhaitee?: string; demarrageSouhaite?: string;
+  concurrents?: string[]; commentaire?: string; raisonRefus?: string;
 }
 
+const dz = (id: string, nom: string, numero: string, architecte: string, remise: string, resp: string, statut: Statut, etape: Etape, proba: 1 | 2 | 3, points = 0): Dossier => ({ id, nom, numero, architecte, remise, resp, statut, etape, proba, points });
+
 export const DOSSIERS: Dossier[] = [
-  { id: "rue-haute", nom: "Rue Haute", architecte: "Atelier Lignes", remise: "2027-02-26", resp: "VD", etape: "Nouveau", offresAttendues: 0, points: 0, sansRef: 0 },
-  { id: "clos-fleuri", nom: "Clos Fleuri", architecte: "Bureau Ardoise", remise: "2027-03-05", resp: "BV", etape: "Analyse", offresAttendues: 0, points: 5, sansRef: 0 },
-  { id: "rue-neuve", nom: "Rue Neuve", architecte: "Atelier Lignes", remise: "2027-02-19", resp: "PS", etape: "Prix demandés", offresAttendues: 4, points: 2, sansRef: 0 },
-  { id: "rue-du-parc", nom: "Rue du Parc", architecte: "Studio Charpente", remise: "2027-02-16", resp: "VD", etape: "Chiffrage", offresAttendues: 2, points: 3, sansRef: 1 },
-  { id: "rue-basse", nom: "Rue Basse", architecte: "Bureau Ardoise", remise: "2027-03-12", resp: "BV", etape: "Chiffrage", offresAttendues: 1, points: 1, sansRef: 2 },
-  { id: "place-verte", nom: "Place Verte", architecte: "Atelier Nord", remise: "2027-02-10", resp: "BV", etape: "Validation", offresAttendues: 0, points: 0, sansRef: 0 },
-  { id: "rue-longue", nom: "Rue Longue", architecte: "Studio Charpente", remise: "2027-01-29", resp: "VD", etape: "Envoyé", offresAttendues: 0, points: 0, sansRef: 0, statut: "gagne" },
-  { id: "avenue-des-tilleuls", nom: "Avenue des Tilleuls", architecte: "Atelier Lignes", remise: "2026-03-20", resp: "BV", etape: "Envoyé", offresAttendues: 0, points: 0, sansRef: 0, statut: "gagne", sansMetre: true },
-  { id: "chemin-du-moulin", nom: "Chemin du Moulin", architecte: "Bureau Ardoise", remise: "2026-08-12", resp: "VD", etape: "Envoyé", offresAttendues: 0, points: 0, sansRef: 0, statut: "gagne", sansMetre: true },
-  { id: "rue-de-la-station", nom: "Rue de la Station", architecte: "Studio Charpente", remise: "2026-10-28", resp: "PS", etape: "Envoyé", offresAttendues: 0, points: 0, sansRef: 0, statut: "gagne", sansMetre: true },
-  { id: "clos-des-erables", nom: "Clos des Érables", architecte: "Atelier Nord", remise: "2026-11-24", resp: "BV", etape: "Envoyé", offresAttendues: 0, points: 0, sansRef: 0, statut: "gagne", sansMetre: true },
-  { id: "rue-des-ecoles", nom: "Rue des Écoles", architecte: "Atelier Nord", remise: "2027-02-05", resp: "PS", etape: "Envoyé", offresAttendues: 0, points: 0, sansRef: 0 },
+  dz("rue-haute", "Rue Haute", "26051", "Atelier Lignes", "2027-02-26", "VD", "Dossier archi en cours", "À lancer", 2),
+  dz("dreve-des-chenes", "Drève des Chênes", "26043", "Atelier Nord", "2027-03-19", "BV", "Dossier archi en cours", "À lancer", 1),
+  dz("clos-fleuri", "Clos Fleuri", "26050", "Bureau Ardoise", "2027-03-05", "BV", "Offre à faire", "Points d'attention", 2, 5),
+  dz("rue-neuve", "Rue Neuve", "26048", "Atelier Lignes", "2027-02-19", "VD", "Offre à faire", "Sous-traitants", 3, 2),
+  dz("rue-du-parc", "Rue du Parc", "26052", "Studio Charpente", "2027-02-16", "VD", "Offre à faire", "Chiffrage", 3, 3),
+  dz("rue-basse", "Rue Basse", "26049", "Bureau Ardoise", "2027-03-12", "BV", "Offre à faire", "Chiffrage", 1, 1),
+  dz("place-verte", "Place Verte", "26047", "Atelier Nord", "2027-02-10", "BV", "Offre à faire", "Prêt à envoyer", 2),
+  dz("rue-des-ecoles", "Rue des Écoles", "26045", "Atelier Nord", "2027-02-05", "VD", "Offre envoyée", "Prêt à envoyer", 3),
+  dz("residence-du-lac", "Résidence du Lac", "26038", "Studio Charpente", "2027-01-15", "BV", "Offre envoyée", "Prêt à envoyer", 2),
+  dz("rue-de-la-fontaine", "Rue de la Fontaine", "26042", "Bureau Ardoise", "2027-01-22", "VD", "Offre envoyée", "Prêt à envoyer", 1),
+  dz("avenue-brassine", "Avenue Brassine", "26044", "Atelier Lignes", "2027-01-29", "BV", "Offre envoyée", "Prêt à envoyer", 3),
+  dz("chaussee-de-mons", "Chaussée de Mons", "26046", "Atelier Nord", "2027-02-08", "VD", "Offre envoyée", "Prêt à envoyer", 2),
+  { ...dz("rue-longue", "Rue Longue", "26033", "Studio Charpente", "2027-01-29", "VD", "Chantier en cours", "Prêt à envoyer", 3) },
+  { ...dz("avenue-des-tilleuls", "Avenue des Tilleuls", "26006", "Atelier Lignes", "2026-03-20", "BV", "Chantier en cours", "Prêt à envoyer", 3), sansMetre: true },
+  { ...dz("chemin-du-moulin", "Chemin du Moulin", "26014", "Bureau Ardoise", "2026-08-12", "VD", "Chantier en cours", "Prêt à envoyer", 2), sansMetre: true },
+  { ...dz("rue-de-la-station", "Rue de la Station", "26022", "Studio Charpente", "2026-10-28", "BV", "Chantier en cours", "Prêt à envoyer", 3), sansMetre: true },
+  { ...dz("clos-des-erables", "Clos des Érables", "26027", "Atelier Nord", "2026-11-24", "BV", "Chantier en cours", "Prêt à envoyer", 2), sansMetre: true },
+  { ...dz("rue-des-carmes", "Rue des Carmes", "26029", "Atelier Lignes", "2026-11-30", "VD", "Offre refusée", "Prêt à envoyer", 2), raisonRefus: "Trop cher - entreprise loyale" },
+  { ...dz("quai-des-brasseurs", "Quai des Brasseurs", "26036", "Bureau Ardoise", "2026-12-18", "BV", "Offre refusée", "Prêt à envoyer", 1), raisonRefus: "Projet abandonné" },
+  dz("rue-du-viaduc", "Rue du Viaduc", "26031", "Studio Charpente", "2026-12-04", "BV", "Dossier non suivi", "À lancer", 1),
+  dz("clos-saint-martin", "Clos Saint-Martin", "26040", "Atelier Nord", "2027-01-08", "VD", "Dossier non suivi", "À lancer", 1),
 ];
 
-export const PROGRESS: Record<string, number> = { "rue-haute": 0, "clos-fleuri": 0, "rue-neuve": 35, "rue-du-parc": 80, "rue-basse": 62, "place-verte": 100, "rue-longue": 100, "rue-des-ecoles": 100, "avenue-des-tilleuls": 100, "chemin-du-moulin": 100, "rue-de-la-station": 100, "clos-des-erables": 100 };
+export const PROGRESS: Record<string, number> = { "rue-haute": 0, "clos-fleuri": 0, "rue-neuve": 35, "rue-du-parc": 80, "rue-basse": 62, "place-verte": 100, "rue-longue": 100, "rue-des-ecoles": 100, "residence-du-lac": 100, "rue-de-la-fontaine": 100, "avenue-brassine": 100, "chaussee-de-mons": 100, "rue-des-carmes": 100, "quai-des-brasseurs": 100, "avenue-des-tilleuls": 100, "chemin-du-moulin": 100, "rue-de-la-station": 100, "clos-des-erables": 100 };
 
 export interface Lot { num: number; nom: string; sousTraite: boolean; marge: number }
 export const LOTS: Lot[] = [
@@ -91,13 +117,6 @@ export const LINE_REASONS: Record<string, string> = {
   "2.2": "Porte d'entrée : offre attendue",
 };
 
-export const DOCUMENTS = [
-  { id: "d1", nom: "Metre_Rue_du_Parc.xlsx", type: "excel", taille: "84 Ko", date: "02/02/2027" },
-  { id: "d2", nom: "CSC_Rue_du_Parc.pdf", type: "pdf", taille: "3,2 Mo", date: "02/02/2027" },
-  { id: "d3", nom: "Plans_RDC_Etage.pdf", type: "plan", taille: "12,8 Mo", date: "02/02/2027" },
-  { id: "d4", nom: "Plans_chassis.pdf", type: "plan", taille: "1,1 Mo", date: "04/02/2027" },
-];
-
 export type PointType = "Lacune" | "Point flou" | "Question à l'architecte";
 export const POINTS: { id: string; type: PointType; ref: string; texte: string; ligne?: string }[] = [
   { id: "p1", type: "Question à l'architecte", ref: "CSC art. 4.3, p. 34", texte: "Le cahier impose un triple vitrage, le métré parle de double vitrage.", ligne: "2.1" },
@@ -107,16 +126,37 @@ export const POINTS: { id: string; type: PointType; ref: string; texte: string; 
 ];
 
 export const SOUS_TRAITANTS = [
-  { id: "s1", nom: "Alu Concept", lot: "Menuiseries extérieures", email: "offres@aluconcept.exemple.be", tel: "+32 2 345 67 10", note: "Réactif, prix serrés", dernier: "12/01/2027" },
-  { id: "s2", nom: "Châssis Delvaux", lot: "Menuiseries extérieures", email: "devis@delvaux.exemple.be", tel: "+32 10 45 22 18", note: "Très bonne finition", dernier: "08/12/2026" },
-  { id: "s3", nom: "Menuiserie Lambert", lot: "Menuiseries extérieures", email: "info@lambert.exemple.be", tel: "+32 81 22 90 41", note: "Délais parfois longs", dernier: "20/11/2026" },
-  { id: "s4", nom: "Plafonnage Mertens", lot: "Parachèvements", email: "contact@mertens.exemple.be", tel: "+32 16 20 30 40", note: "Partenaire historique", dernier: "15/01/2027" },
-  { id: "s5", nom: "Carrelages du Brabant", lot: "Parachèvements", email: "devis@carrelagesbrabant.exemple.be", tel: "+32 2 657 11 02", note: "Large stock", dernier: "03/01/2027" },
-  { id: "s6", nom: "Peinture Dubois & Fils", lot: "Parachèvements", email: "dubois@exemple.be", tel: "+32 67 33 44 55", note: "", dernier: "18/10/2026" },
-  { id: "s7", nom: "Toitures Hainaut", lot: "Toiture", email: "offres@toitureshainaut.exemple.be", tel: "+32 65 31 77 20", note: "Couvreur agréé", dernier: "02/12/2026" },
-  { id: "s8", nom: "Électricité Lemaire", lot: "Techniques", email: "lemaire@exemple.be", tel: "+32 4 222 18 90", note: "Certifié AREI", dernier: "10/01/2027" },
-  { id: "s9", nom: "Chauffage Wauters", lot: "Techniques", email: "bureau@wauters.exemple.be", tel: "+32 9 233 45 61", note: "Pompes à chaleur", dernier: "22/12/2026" },
-  { id: "s10", nom: "Terrassements Collard", lot: "Gros œuvre", email: "collard@exemple.be", tel: "+32 71 45 80 12", note: "Matériel lourd", dernier: "05/11/2026" },
+  { id: "s1", code: "ALU", travaux: "Châssis et portes aluminium, murs-rideaux", responsable: "Maxime Mahy", tva: "BE 0456.781.203", paiement: "30 jours fin de mois", convention: "Signée le 14/01/2026", nom: "Alu Concept", lot: "Menuiseries extérieures", email: "offres@aluconcept.exemple.be", tel: "+32 2 345 67 10", note: "Réactif, prix serrés", dernier: "12/01/2027" },
+  { id: "s2", code: "DELV", travaux: "Châssis PVC et aluminium, vitrerie", responsable: "Martin Glesner", tva: "BE 0478.112.964", paiement: "30 jours date de facture", convention: "Signée le 02/03/2025", nom: "Châssis Delvaux", lot: "Menuiseries extérieures", email: "devis@delvaux.exemple.be", tel: "+32 10 45 22 18", note: "Très bonne finition", dernier: "08/12/2026" },
+  { id: "s3", code: "LAMB", travaux: "Menuiseries bois et alu, portes intérieures", responsable: "Alexandre Meas", tva: "BE 0432.650.117", paiement: "45 jours fin de mois", convention: "À renouveler", nom: "Menuiserie Lambert", lot: "Menuiseries extérieures", email: "info@lambert.exemple.be", tel: "+32 81 22 90 41", note: "Délais parfois longs", dernier: "20/11/2026" },
+  { id: "s4", code: "MERT", travaux: "Plafonnage, cloisons, faux plafonds", responsable: "Martin Erman", tva: "BE 0501.334.872", paiement: "30 jours fin de mois", convention: "Signée le 20/09/2025", nom: "Plafonnage Mertens", lot: "Parachèvements", email: "contact@mertens.exemple.be", tel: "+32 16 20 30 40", note: "Partenaire historique", dernier: "15/01/2027" },
+  { id: "s5", code: "CARB", travaux: "Carrelage, chapes, faïences", responsable: "Sammy Dutranoit", tva: "BE 0467.905.431", paiement: "30 jours date de facture", convention: "Signée le 11/06/2026", nom: "Carrelages du Brabant", lot: "Parachèvements", email: "devis@carrelagesbrabant.exemple.be", tel: "+32 2 657 11 02", note: "Large stock", dernier: "03/01/2027" },
+  { id: "s6", code: "DUBO", travaux: "Peinture intérieure et extérieure", responsable: "Maxime Mahy", tva: "BE 0419.277.658", paiement: "30 jours fin de mois", convention: "Non signée", nom: "Peinture Dubois & Fils", lot: "Parachèvements", email: "dubois@exemple.be", tel: "+32 67 33 44 55", note: "", dernier: "18/10/2026" },
+  { id: "s7", code: "TOIH", travaux: "Couverture, zinguerie, étanchéité", responsable: "Martin Glesner", tva: "BE 0488.640.325", paiement: "30 jours fin de mois", convention: "Signée le 05/02/2026", nom: "Toitures Hainaut", lot: "Toiture", email: "offres@toitureshainaut.exemple.be", tel: "+32 65 31 77 20", note: "Couvreur agréé", dernier: "02/12/2026" },
+  { id: "s8", code: "LEMA", travaux: "Électricité, domotique, réception AREI", responsable: "Alexandre Meas", tva: "BE 0523.118.790", paiement: "30 jours date de facture", convention: "Signée le 18/11/2025", nom: "Électricité Lemaire", lot: "Techniques", email: "lemaire@exemple.be", tel: "+32 4 222 18 90", note: "Certifié AREI", dernier: "10/01/2027" },
+  { id: "s9", code: "WAUT", travaux: "Chauffage, pompes à chaleur, ventilation", responsable: "Martin Erman", tva: "BE 0445.862.019", paiement: "45 jours fin de mois", convention: "Signée le 27/04/2026", nom: "Chauffage Wauters", lot: "Techniques", email: "bureau@wauters.exemple.be", tel: "+32 9 233 45 61", note: "Pompes à chaleur", dernier: "22/12/2026" },
+  { id: "s10", code: "COLL", travaux: "Terrassements, égouttage, abords", responsable: "Sammy Dutranoit", tva: "BE 0409.573.246", paiement: "30 jours fin de mois", convention: "À renouveler", nom: "Terrassements Collard", lot: "Gros œuvre", email: "collard@exemple.be", tel: "+32 71 45 80 12", note: "Matériel lourd", dernier: "05/11/2026" },
+];
+
+export type StatutDemande = "Offre reçue" | "En attente" | "Relancé" | "Décliné";
+export interface DemandePrix { id: string; dossier: string; lot: string; st: string; envoi: string; relance: string | null; statut: StatutDemande; montant: number | null; retenue: boolean }
+/** Suivi de toutes les demandes de prix envoyées aux sous-traitants. */
+export const DEMANDES_PRIX: DemandePrix[] = [
+  { id: "dp1", dossier: "Rue du Parc", lot: "Menuiseries extérieures", st: "Alu Concept", envoi: "2027-02-03", relance: null, statut: "Offre reçue", montant: 96840, retenue: false },
+  { id: "dp2", dossier: "Rue du Parc", lot: "Menuiseries extérieures", st: "Châssis Delvaux", envoi: "2027-02-03", relance: "2027-02-09", statut: "Offre reçue", montant: 101220, retenue: false },
+  { id: "dp3", dossier: "Rue du Parc", lot: "Menuiseries extérieures", st: "Menuiserie Lambert", envoi: "2027-02-03", relance: "2027-02-10", statut: "Relancé", montant: null, retenue: false },
+  { id: "dp4", dossier: "Rue Neuve", lot: "Toiture", st: "Toitures Hainaut", envoi: "2027-02-05", relance: null, statut: "En attente", montant: null, retenue: false },
+  { id: "dp5", dossier: "Rue Neuve", lot: "Techniques", st: "Électricité Lemaire", envoi: "2027-02-05", relance: "2027-02-11", statut: "Relancé", montant: null, retenue: false },
+  { id: "dp6", dossier: "Rue Neuve", lot: "Techniques", st: "Chauffage Wauters", envoi: "2027-02-05", relance: null, statut: "Offre reçue", montant: 48350, retenue: false },
+  { id: "dp7", dossier: "Rue Neuve", lot: "Parachèvements", st: "Plafonnage Mertens", envoi: "2027-02-05", relance: null, statut: "En attente", montant: null, retenue: false },
+  { id: "dp8", dossier: "Rue Basse", lot: "Parachèvements", st: "Carrelages du Brabant", envoi: "2027-01-28", relance: null, statut: "Offre reçue", montant: 37900, retenue: true },
+  { id: "dp9", dossier: "Rue Basse", lot: "Parachèvements", st: "Peinture Dubois & Fils", envoi: "2027-01-28", relance: "2027-02-04", statut: "Décliné", montant: null, retenue: false },
+  { id: "dp10", dossier: "Place Verte", lot: "Menuiseries extérieures", st: "Menuiserie Lambert", envoi: "2027-01-18", relance: null, statut: "Offre reçue", montant: 118400, retenue: true },
+  { id: "dp11", dossier: "Place Verte", lot: "Menuiseries extérieures", st: "Alu Concept", envoi: "2027-01-18", relance: null, statut: "Offre reçue", montant: 124750, retenue: false },
+  { id: "dp12", dossier: "Place Verte", lot: "Gros œuvre", st: "Terrassements Collard", envoi: "2027-01-18", relance: "2027-01-25", statut: "Offre reçue", montant: 64200, retenue: true },
+  { id: "dp13", dossier: "Rue des Écoles", lot: "Toiture", st: "Toitures Hainaut", envoi: "2027-01-12", relance: null, statut: "Offre reçue", montant: 82600, retenue: true },
+  { id: "dp14", dossier: "Rue des Écoles", lot: "Techniques", st: "Électricité Lemaire", envoi: "2027-01-12", relance: null, statut: "Offre reçue", montant: 54100, retenue: true },
+  { id: "dp15", dossier: "Clos Fleuri", lot: "Menuiseries extérieures", st: "Châssis Delvaux", envoi: "2027-02-11", relance: null, statut: "En attente", montant: null, retenue: false },
 ];
 
 /** Offres comparées pour le lot 2 (Rue du Parc). null = ligne non chiffrée. */
@@ -219,7 +259,7 @@ export const PILOTAGE_TODAY = new Date("2027-03-17");
 export const IMPORT_COMPTA = "2027-03-01";
 
 /** Montant estimé (HTVA) des devis en cours, par dossier. */
-export const MONTANTS_DOSSIERS: Record<string, number> = { "rue-haute": 540000, "clos-fleuri": 720000, "rue-neuve": 410000, "rue-du-parc": 865000, "rue-basse": 630000, "place-verte": 980000, "rue-longue": 390000, "rue-des-ecoles": 560000 };
+export const MONTANTS_DOSSIERS: Record<string, number> = { "rue-haute": 540000, "clos-fleuri": 720000, "rue-neuve": 410000, "rue-du-parc": 865000, "rue-basse": 630000, "place-verte": 980000, "rue-longue": 390000, "rue-des-ecoles": 560000, "residence-du-lac": 1850000, "rue-de-la-fontaine": 1240000, "avenue-brassine": 940000, "chaussee-de-mons": 610000, "dreve-des-chenes": 480000, "rue-des-carmes": 690000, "quai-des-brasseurs": 1120000 };
 
 export interface LotChantier { nom: string; prevu: number; vente: number; realise: number; demarrage: string; cloture?: boolean }
 export interface Chantier { id: string; nom: string; architecte: string; gestionnaire: string; demarrage: string; figeLe: string; adresse: string; dossierId?: string; lots: LotChantier[] }

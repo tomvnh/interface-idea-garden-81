@@ -7,3 +7,9 @@
 - [x] Renommer les reportings Pilotage et ajouter la facturation mensuelle.
 - [x] Ajouter les deux agents, Olivier et les étiquettes de versions V1/V2/V3.
 - [x] Tester les calculs et les parcours principaux, puis vérifier le rendu.
+
+# Analyse fonctionnelle v0.2 (retours Derey du 18/12)
+
+- [x] Partie 1 · V1 Dossiers : statuts Derey, cartes compactes, refus, nouveau dossier, documents, points traités, carnet et suivi des demandes.
+- [ ] Partie 2 · V2 (Chiffrage, Bible, Export) : en attente de l'envoi par l'utilisateur.
+- [ ] Partie 3 · V3 (Chantiers, Pilotage) et commun : en attente de l'envoi par l'utilisateur.

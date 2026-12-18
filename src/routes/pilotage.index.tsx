@@ -8,6 +8,7 @@ import { Bar, DOT, Kpi, Section, TD, TDR, TH, THR, TXT, kEur, pct, pts } from "@
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { enCours } from "@/lib/dossiers";
 import { ARCHIS_LIST, ETATS_AVANCEMENT, IMPORT_COMPTA, MONTANTS_DOSSIERS, USERS } from "@/data/mock";
 import { daysUntil, fmtDate, fmtEur } from "@/lib/format";
 import { caFactureParMois, nomMois } from "@/lib/avancements";
@@ -102,11 +103,11 @@ function Chantiers({ periode }: { periode: Periode }) {
 
 function Devis({ periode }: { periode: Periode }) {
   const nav = useNavigate();
-  const dossiers = useStore((s) => s.dossiers).filter((d) => !d.statut);
+  const dossiers = useStore((s) => s.dossiers).filter(enCours);
   const hist = useStore((s) => s.devisHist);
   const inP = hist.filter((h) => dansPeriode(h.date, periode));
   const t = tauxReussite(inP);
-  const enRemise = dossiers.filter((d) => d.etape === "Validation" || d.etape === "Envoyé").reduce((a, d) => a + (MONTANTS_DOSSIERS[d.id] ?? 0), 0);
+  const enRemise = dossiers.filter((d) => d.statut === "Offre envoyée" || d.etape === "Prêt à envoyer").reduce((a, d) => a + (MONTANTS_DOSSIERS[d.id] ?? 0), 0);
   const prochaines = [...dossiers].sort((a, b) => a.remise.localeCompare(b.remise));
   const sous30 = dossiers.filter((d) => { const n = daysUntil(d.remise); return n >= 0 && n <= 30; }).length;
   const mois = parMois(hist);
@@ -115,7 +116,7 @@ function Devis({ periode }: { periode: Periode }) {
     <div className="space-y-5">
       <div className="grid grid-cols-4 gap-3">
         <Kpi label="Dossiers en cours" value={dossiers.length} sub="Dans le Kanban" />
-        <Kpi label="Montant en cours de remise" value={fmtEur(enRemise)} sub="Étapes Validation et Envoyé, HTVA" />
+        <Kpi label="Montant en cours de remise" value={fmtEur(enRemise)} sub="Prêtes à envoyer et envoyées, HTVA" />
         <Kpi label="Taux de réussite" value={pct(t.nb, 0)} sub={`${t.gagnes} sur ${t.remis} devis · ${pct(t.montant, 0)} en montant`} />
         <Kpi label="Remises sous 30 jours" value={sous30} sub="Dossiers à remettre" />
       </div>
@@ -158,7 +159,7 @@ function Devis({ periode }: { periode: Periode }) {
             <ul className="divide-y">
               {prochaines.map((d) => { const n = daysUntil(d.remise); return (
                 <li key={d.id}><button onClick={() => nav({ to: "/dossiers/$id", params: { id: d.id }, search: { tab: "documents" } })} className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-sm hover:bg-accent/40">
-                  <div><div className="font-medium">{d.nom}</div><div className="text-xs text-muted-foreground">{d.architecte} · {d.etape}</div></div>
+                  <div><div className="font-medium">{d.nom}</div><div className="text-xs text-muted-foreground">{d.architecte} · {d.statut}</div></div>
                   <div className="flex items-center gap-2"><span className={`text-xs tabular-nums ${n < 7 && n >= 0 ? "font-medium text-warn" : n < 0 ? "text-muted-foreground" : ""}`}>{fmtDate(d.remise)}</span><AppShellAvatar i={d.resp} /></div>
                 </button></li>); })}
             </ul>

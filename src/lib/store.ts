@@ -1,6 +1,8 @@
 import { create } from "zustand";
-import { CHANTIERS, COMMANDES, DEVIS_HIST, DOSSIERS, LOTS, METRE, MONTANTS_DOSSIERS, OFFRES_RETENUES, PILOTAGE_TODAY, offresPour, type Chantier, type Commande, type OffreRetenue, type StatutCommande, type DevisHist, type Dossier, type Etape, type Line } from "@/data/mock";
+import { CHANTIERS, COMMANDES, DEVIS_HIST, DOSSIERS, LOTS, METRE, MONTANTS_DOSSIERS, OFFRES_RETENUES, PILOTAGE_TODAY, offresPour, type Chantier, type Commande, type OffreRetenue, type StatutCommande, type DevisHist, type Dossier, type Line, type Statut } from "@/data/mock";
 import { nowStr } from "@/lib/format";
+import { prochainNumero } from "@/lib/dossiers";
+import { EXERCICE_OFFRES } from "@/data/mock";
 
 export interface Change { id: string; summary: string; at: string; prev: Line[]; undone?: boolean }
 
@@ -10,8 +12,12 @@ interface State {
   dossiers: Dossier[];
   lines: Record<string, Line[]>;
   history: Record<string, Change[]>;
-  moveDossier: (id: string, etape: Etape) => void;
-  addDossier: (d: Omit<Dossier, "id" | "etape" | "offresAttendues" | "points" | "sansRef">) => string;
+  moveDossier: (id: string, statut: Statut) => void;
+  /** Crée le dossier avec le prochain numéro d'offre, renvoie son id. */
+  addDossier: (d: Omit<Dossier, "id" | "numero" | "etape" | "points">) => string;
+  /** Points d'attention marqués « Traité », par dossier. */
+  pointsTraites: Record<string, string[]>;
+  togglePointTraite: (id: string, pointId: string) => void;
   patchDossier: (id: string, p: Partial<Dossier>) => void;
   getLines: (id: string) => Line[];
   updateLine: (id: string, lineId: string, p: Partial<Line>) => void;
@@ -30,7 +36,8 @@ interface State {
   setStatutCommande: (id: string, statut: StatutCommande) => void;
   /** Marque un devis gagné : crée le chantier avec ses prix figés, renvoie son id. */
   markWon: (id: string) => string | null;
-  markLost: (id: string) => void;
+  /** Offre refusée, avec la raison du refus. */
+  markLost: (id: string, raison: string) => void;
 }
 
 const isoPlus = (days: number) => new Date(PILOTAGE_TODAY.getTime() + days * 86400000).toISOString().slice(0, 10);
@@ -39,10 +46,12 @@ export const useStore = create<State>((set, get) => ({
   dossiers: DOSSIERS,
   lines: {},
   history: {},
-  moveDossier: (id, etape) => set((s) => ({ dossiers: s.dossiers.map((d) => (d.id === id ? { ...d, etape } : d)) })),
+  moveDossier: (id, statut) => set((s) => ({ dossiers: s.dossiers.map((d) => (d.id === id ? { ...d, statut } : d)) })),
+  pointsTraites: {},
+  togglePointTraite: (id, pointId) => set((s) => { const cur = s.pointsTraites[id] ?? []; return { pointsTraites: { ...s.pointsTraites, [id]: cur.includes(pointId) ? cur.filter((x) => x !== pointId) : [...cur, pointId] } }; }),
   addDossier: (d) => {
     const id = d.nom.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-") + "-" + Date.now().toString(36);
-    set((s) => ({ dossiers: [...s.dossiers, { ...d, id, etape: "Nouveau", offresAttendues: 0, points: 0, sansRef: 0, analysing: true }] }));
+    set((s) => ({ dossiers: [...s.dossiers, { ...d, id, numero: prochainNumero(s.dossiers.map((x) => x.numero), EXERCICE_OFFRES), etape: "À lancer", points: 0, analysing: true }] }));
     return id;
   },
   patchDossier: (id, p) => set((s) => ({ dossiers: s.dossiers.map((d) => (d.id === id ? { ...d, ...p } : d)) })),
@@ -83,18 +92,18 @@ export const useStore = create<State>((set, get) => ({
     const today = PILOTAGE_TODAY.toISOString().slice(0, 10);
     const ch: Chantier = { id: chId, nom: d.nom, architecte: d.architecte, gestionnaire: d.resp, demarrage: isoPlus(66), figeLe: today, adresse: `${d.nom} 1, 7000 Mons`, dossierId: d.id, lots };
     set((s) => ({
-      dossiers: s.dossiers.map((x) => (x.id === id ? { ...x, statut: "gagne" } : x)),
+      dossiers: s.dossiers.map((x) => (x.id === id ? { ...x, statut: "Chantier en cours" } : x)),
       chantiers: [...s.chantiers.filter((c) => c.id !== chId), ch],
       offres: [...s.offres.filter((o) => o.chantierId !== chId), ...offresPour(ch)],
       devisHist: [...s.devisHist, { id: "w-" + d.id, nom: d.nom, architecte: d.architecte, resp: d.resp, date: today, montant: lots.reduce((a, l) => a + l.vente, 0), issue: "gagne" }],
     }));
     return chId;
   },
-  markLost: (id) => {
+  markLost: (id, raison) => {
     const d = get().dossiers.find((x) => x.id === id);
     if (!d) return;
     set((s) => ({
-      dossiers: s.dossiers.map((x) => (x.id === id ? { ...x, statut: "perdu" } : x)),
+      dossiers: s.dossiers.map((x) => (x.id === id ? { ...x, statut: "Offre refusée", raisonRefus: raison } : x)),
       devisHist: [...s.devisHist, { id: "l-" + d.id, nom: d.nom, architecte: d.architecte, resp: d.resp, date: PILOTAGE_TODAY.toISOString().slice(0, 10), montant: MONTANTS_DOSSIERS[d.id] ?? 0, issue: "perdu" }],
     }));
   },
