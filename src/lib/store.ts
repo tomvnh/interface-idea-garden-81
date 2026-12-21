@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { CHANTIERS, COMMANDES, DEVIS_HIST, DOSSIERS, LOTS, METRE, MONTANTS_DOSSIERS, OFFRES_RETENUES, PILOTAGE_TODAY, offresPour, type Chantier, type Commande, type OffreRetenue, type StatutCommande, type DevisHist, type Dossier, type Line, type Statut } from "@/data/mock";
+import { CHANTIERS, COMMANDES, DEVIS_HIST, DOSSIERS, LISTES_A_ENVOYER, LOTS, METRE, MONTANTS_DOSSIERS, OFFRES_RETENUES, PILOTAGE_TODAY, offresPour, type Chantier, type Commande, type OffreRetenue, type StatutCommande, type DevisHist, type Dossier, type Line, type ListeValidee, type Statut } from "@/data/mock";
 import { nowStr } from "@/lib/format";
 import { prochainNumero } from "@/lib/dossiers";
 import { EXERCICE_OFFRES } from "@/data/mock";
@@ -13,6 +13,12 @@ interface State {
   lines: Record<string, Line[]>;
   history: Record<string, Change[]>;
   moveDossier: (id: string, statut: Statut) => void;
+  /** Colonnes du Kanban repliées, gardées pendant la session. */
+  colonnesRepliees: Statut[];
+  toggleColonne: (statut: Statut) => void;
+  /** Listes de sous-traitants validées, en attente d'envoi par Perrine. */
+  listesAEnvoyer: ListeValidee[];
+  setListeAEnvoyer: (dossierId: string, lot: string, aEnvoyer: boolean) => void;
   /** Crée le dossier avec le prochain numéro d'offre, renvoie son id. */
   addDossier: (d: Omit<Dossier, "id" | "numero" | "etape" | "points">) => string;
   /** Points d'attention marqués « Traité », par dossier. */
@@ -47,6 +53,10 @@ export const useStore = create<State>((set, get) => ({
   lines: {},
   history: {},
   moveDossier: (id, statut) => set((s) => ({ dossiers: s.dossiers.map((d) => (d.id === id ? { ...d, statut } : d)) })),
+  colonnesRepliees: ["Offre refusée", "Dossier non suivi", "Chantier en garantie", "Chantier archivé"],
+  toggleColonne: (statut) => set((s) => ({ colonnesRepliees: s.colonnesRepliees.includes(statut) ? s.colonnesRepliees.filter((x) => x !== statut) : [...s.colonnesRepliees, statut] })),
+  listesAEnvoyer: LISTES_A_ENVOYER,
+  setListeAEnvoyer: (dossierId, lot, aEnvoyer) => set((s) => { const reste = s.listesAEnvoyer.filter((l) => !(l.dossierId === dossierId && l.lot === lot)); return { listesAEnvoyer: aEnvoyer ? [...reste, { dossierId, lot }] : reste }; }),
   pointsTraites: {},
   togglePointTraite: (id, pointId) => set((s) => { const cur = s.pointsTraites[id] ?? []; return { pointsTraites: { ...s.pointsTraites, [id]: cur.includes(pointId) ? cur.filter((x) => x !== pointId) : [...cur, pointId] } }; }),
   addDossier: (d) => {

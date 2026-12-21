@@ -2,9 +2,7 @@ export type Conf = "vert" | "orange" | "rouge" | "gris";
 /** Statuts du fichier « Récapitulatif des projets » de Derey. */
 export type Statut = "Dossier archi en cours" | "Offre à faire" | "Offre envoyée" | "Chantier en cours" | "Offre refusée" | "Dossier non suivi" | "Chantier en garantie" | "Chantier archivé";
 export const STATUTS: Statut[] = ["Dossier archi en cours", "Offre à faire", "Offre envoyée", "Chantier en cours", "Offre refusée", "Dossier non suivi", "Chantier en garantie", "Chantier archivé"];
-export const STATUTS_KANBAN: Statut[] = ["Dossier archi en cours", "Offre à faire", "Offre envoyée", "Chantier en cours"];
-export const STATUTS_HISTORIQUE: Statut[] = ["Offre refusée", "Dossier non suivi"];
-/** Étape de travail interne, visible seulement dans la fiche dossier. */
+/** Avancement de l'offre : où en est le travail, affiché seulement pour le statut « Offre à faire ». */
 export type Etape = "À lancer" | "Conversion" | "Points d'attention" | "Sous-traitants" | "Chiffrage" | "Prêt à envoyer";
 export const ETAPES: Etape[] = ["À lancer", "Conversion", "Points d'attention", "Sous-traitants", "Chiffrage", "Prêt à envoyer"];
 export const DEVISEURS = ["BV", "VD"];
@@ -63,7 +61,7 @@ export const DOSSIERS: Dossier[] = [
   dz("clos-saint-martin", "Clos Saint-Martin", "26040", "Atelier Nord", "2027-01-08", "VD", "Dossier non suivi", "À lancer", 1),
 ];
 
-export const PROGRESS: Record<string, number> = { "rue-haute": 0, "clos-fleuri": 0, "rue-neuve": 35, "rue-du-parc": 80, "rue-basse": 62, "place-verte": 100, "rue-longue": 100, "rue-des-ecoles": 100, "residence-du-lac": 100, "rue-de-la-fontaine": 100, "avenue-brassine": 100, "chaussee-de-mons": 100, "rue-des-carmes": 100, "quai-des-brasseurs": 100, "avenue-des-tilleuls": 100, "chemin-du-moulin": 100, "rue-de-la-station": 100, "clos-des-erables": 100 };
+export const PROGRESS: Record<string, number> = { "rue-haute": 0, "clos-fleuri": 15, "rue-neuve": 35, "rue-du-parc": 80, "rue-basse": 62, "place-verte": 100, "rue-longue": 100, "rue-des-ecoles": 100, "residence-du-lac": 100, "rue-de-la-fontaine": 100, "avenue-brassine": 100, "chaussee-de-mons": 100, "rue-des-carmes": 100, "quai-des-brasseurs": 100, "avenue-des-tilleuls": 100, "chemin-du-moulin": 100, "rue-de-la-station": 100, "clos-des-erables": 100 };
 
 export interface Lot { num: number; nom: string; sousTraite: boolean; marge: number }
 export const LOTS: Lot[] = [
@@ -137,6 +135,26 @@ export const SOUS_TRAITANTS = [
   { id: "s9", code: "WAUT", travaux: "Chauffage, pompes à chaleur, ventilation", responsable: "Martin Erman", tva: "BE 0445.862.019", paiement: "45 jours fin de mois", convention: "Signée le 27/04/2026", nom: "Chauffage Wauters", lot: "Techniques", email: "bureau@wauters.exemple.be", tel: "+32 9 233 45 61", note: "Pompes à chaleur", dernier: "22/12/2026" },
   { id: "s10", code: "COLL", travaux: "Terrassements, égouttage, abords", responsable: "Sammy Dutranoit", tva: "BE 0409.573.246", paiement: "30 jours fin de mois", convention: "À renouveler", nom: "Terrassements Collard", lot: "Gros œuvre", email: "collard@exemple.be", tel: "+32 71 45 80 12", note: "Matériel lourd", dernier: "05/11/2026" },
 ];
+
+/** Gestionnaires de chantier : ce sont eux qui écrivent les retours d'expérience. */
+export const GESTIONNAIRES = ["Maxime Mahy", "Martin Glesner", "Alexandre Meas"];
+export interface RetourST { auteur: string; chantier: string; date: string; texte: string }
+const rx = (auteur: string, chantier: string, date: string, texte: string): RetourST => ({ auteur, chantier, date, texte });
+export const RETOURS_ST: Record<string, RetourST[]> = {
+  s1: [rx("Maxime Mahy", "Clos des Érables", "14/01/2027", "Châssis posés dans les temps, réglages soignés. Aucune remarque à la réception."), rx("Alexandre Meas", "Avenue des Tilleuls", "22/06/2026", "Réactif sur un châssis abîmé à la livraison, remplacé en dix jours sans supplément."), rx("Martin Glesner", "Chemin du Moulin", "06/11/2026", "Bonne qualité, mais le décompte final est arrivé avec trois semaines de retard.")],
+  s2: [rx("Martin Glesner", "Chemin du Moulin", "18/12/2026", "Finition très propre des joints et des seuils. Une semaine de retard sur la pose des coulissants."), rx("Maxime Mahy", "Rue de la Station", "09/02/2027", "Suppléments annoncés avant exécution et bien justifiés.")],
+  s3: [rx("Alexandre Meas", "Avenue des Tilleuls", "03/09/2026", "Délai de fabrication de neuf semaines au lieu de six : le planning a glissé pour les plafonneurs."), rx("Martin Glesner", "Clos des Érables", "21/01/2027", "Menuiseries bois de belle qualité. Prévoir une marge sur les délais annoncés.")],
+  s4: [rx("Maxime Mahy", "Rue de la Station", "28/01/2027", "Équipe fidèle, planning tenu à la semaine près. Plafonds parfaitement plans."), rx("Alexandre Meas", "Chemin du Moulin", "15/12/2026", "Deux suppléments discutés pour des retombées non prévues au métré, prix corrects.")],
+  s5: [rx("Martin Glesner", "Avenue des Tilleuls", "12/10/2026", "Carrelage livré depuis leur stock, pas d'attente. Quelques coupes à reprendre dans les salles d'eau."), rx("Maxime Mahy", "Clos des Érables", "02/02/2027", "Chape coulée à la date prévue, séchage respecté avant la pose.")],
+  s6: [rx("Alexandre Meas", "Chemin du Moulin", "20/11/2026", "Peinture correcte, mais l'équipe a changé en cours de chantier et il a fallu réexpliquer les teintes.")],
+  s7: [rx("Martin Glesner", "Avenue des Tilleuls", "30/07/2026", "Couverture terminée avec quatre jours d'avance. Zinguerie soignée."), rx("Maxime Mahy", "Rue de la Station", "19/01/2027", "Supplément demandé pour l'étanchéité de la plateforme : justifié, mais annoncé tard.")],
+  s8: [rx("Alexandre Meas", "Clos des Érables", "05/02/2027", "Réception AREI obtenue au premier passage. Présent à toutes les réunions de chantier."), rx("Martin Glesner", "Chemin du Moulin", "24/11/2026", "Bon travail, plusieurs suppléments pour des prises ajoutées par le client.")],
+  s9: [rx("Maxime Mahy", "Avenue des Tilleuls", "17/08/2026", "Pompe à chaleur mise en service en retard de deux semaines, livraison du fabricant."), rx("Alexandre Meas", "Rue de la Station", "11/02/2027", "Ventilation bien réglée, dossier technique remis complet.")],
+  s10: [rx("Martin Glesner", "Rue de la Station", "14/12/2026", "Terrassement rapide, machines adaptées. Supplément pour l'évacuation de terres polluées, négocié à la baisse."), rx("Maxime Mahy", "Clos des Érables", "20/01/2027", "Égouttage conforme, planning tenu malgré le gel.")],
+};
+/** Listes de sous-traitants validées par le deviseur, que Perrine doit encore envoyer. */
+export interface ListeValidee { dossierId: string; lot: string }
+export const LISTES_A_ENVOYER: ListeValidee[] = [{ dossierId: "rue-neuve", lot: "Menuiseries extérieures" }, { dossierId: "rue-basse", lot: "Menuiseries extérieures" }];
 
 export type StatutDemande = "Offre reçue" | "En attente" | "Relancé" | "Décliné";
 export interface DemandePrix { id: string; dossier: string; lot: string; st: string; envoi: string; relance: string | null; statut: StatutDemande; montant: number | null; retenue: boolean }

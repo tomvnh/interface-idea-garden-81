@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DOSSIERS, EXERCICE_OFFRES, MONTANTS_DOSSIERS } from "@/data/mock";
-import { datePromiseUrgente, fmtMillions, prochainNumero, totalOffresEnvoyees } from "@/lib/dossiers";
+import { aFairePerrine, datePromiseUrgente, fmtMillions, libelleAvancement, prochainNumero, totalOffresEnvoyees } from "@/lib/dossiers";
 
 describe("Dossiers", () => {
   it("donne 26053 comme prochain numéro d'offre", () => {
@@ -17,5 +17,18 @@ describe("Dossiers", () => {
     expect(datePromiseUrgente({ remise: "2027-02-19", statut: "Offre à faire" }, today)).toBe(true);
     expect(datePromiseUrgente({ remise: "2027-02-20", statut: "Offre à faire" }, today)).toBe(false);
     expect(datePromiseUrgente({ remise: "2027-02-05", statut: "Offre envoyée" }, today)).toBe(false);
+  });
+  it("affiche l'étape devant le pourcentage, ou « À lancer »", () => {
+    expect(libelleAvancement("Chiffrage", 80)).toBe("Chiffrage · 80 %");
+    expect(libelleAvancement("Sous-traitants", 35)).toBe("Sous-traitants · 35 %");
+    expect(libelleAvancement("À lancer", 0)).toBe("À lancer");
+  });
+  it("compte pour Perrine les listes à envoyer et les offres à relancer", () => {
+    const ds = [{ id: "a", nom: "A" }, { id: "b", nom: "B" }];
+    const r = aFairePerrine([{ dossierId: "a", lot: "Toiture" }, { dossierId: "b", lot: "Toiture" }],
+      [{ dossier: "A", statut: "En attente" }, { dossier: "A", statut: "En attente" }, { dossier: "B", statut: "En attente" }, { dossier: "B", statut: "Relancé" }, { dossier: "B", statut: "Offre reçue" }], ds);
+    expect(r.nbListes).toBe(2);
+    expect(r.nbRelances).toBe(3);
+    expect(r.aRelancer).toEqual([{ id: "a", nom: "A", n: 2 }, { id: "b", nom: "B", n: 1 }]);
   });
 });
