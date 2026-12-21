@@ -13,4 +13,4 @@
 - [x] Partie 1 · V1 Dossiers : statuts Derey, cartes compactes, refus, nouveau dossier, documents, points traités, carnet et suivi des demandes.
 - [x] Clarifications V1 : colonnes repliables, avancement de l'offre, rôles sous-traitants et encart Perrine, retours des gestionnaires.
 - [x] Partie 2 · V2 (Chiffrage, Bible, Export) : Bordereau sans aperçu Excel, Bible par phase avec dépliant, envois à l'architecte.
-- [ ] Partie 3 · V3 (Chantiers, Pilotage) et commun : en attente de l'envoi par l'utilisateur.
+- [x] Partie 3 · V3 et écrans communs : gestionnaires et « Voir en tant que », liste des chantiers, commandes au format Derey et contrats, états d'avancement par mois, planning des deviseurs, statistiques des offres, agents et règles communes.

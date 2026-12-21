@@ -1,4 +1,4 @@
-import { CONDITIONS_DEREY, PILOTAGE_TODAY, type Chantier, type Commande, type LigneCommande, type OffreRetenue } from "@/data/mock";
+import { CONDITIONS_DEREY, PILOTAGE_TODAY, type Chantier, type Commande, type LigneCommande, type OffreRetenue, type StatutContrat, type TypeCommande, STATUTS_CONTRAT } from "@/data/mock";
 
 const DAY = 86400000;
 
@@ -38,3 +38,20 @@ export function pointsAVerifier(o: OffreRetenue | null, lignes: LigneCommande[],
   if (!o) pts.push("Prix des articles internes : vérifier qu'ils sont toujours d'actualité chez ce fournisseur");
   return pts;
 }
+
+/** Délai entre la commande et l'exécution : 6 semaines pour un sous-traitant, 2 semaines pour des fournitures. */
+export const DELAI_COMMANDE_JOURS: Record<TypeCommande, number> = { "Sous-traitance": 42, Fourniture: 14 };
+/** Date de commande au plus tard, à partir de la date d'exécution selon le planning. */
+export const commandeAuPlusTard = (c: Pick<Commande, "demarrageLe" | "type">) => new Date(new Date(c.demarrageLe).getTime() - DELAI_COMMANDE_JOURS[c.type] * DAY).toISOString().slice(0, 10);
+/** Une commande encore en brouillon alors que sa date au plus tard est passée. */
+export const commandeEnRetard = (c: Pick<Commande, "demarrageLe" | "type" | "statut">, today: Date = PILOTAGE_TODAY) => c.statut === "Brouillon" && commandeAuPlusTard(c) < today.toISOString().slice(0, 10);
+
+/** Montant prévu dans notre devis pour cette commande : le budget du lot, réparti au prorata quand le lot compte plusieurs commandes. */
+export function montantNotreDevis(c: Pick<Commande, "id" | "chantierId" | "lot" | "montant">, ch: Pick<Chantier, "lots">, commandes: Commande[]) {
+  const prevu = ch.lots.find((l) => l.nom === c.lot)?.prevu ?? 0;
+  const total = commandes.filter((x) => x.chantierId === c.chantierId && x.lot === c.lot && x.id !== c.id).reduce((a, x) => a + x.montant, c.montant);
+  return total ? Math.round((prevu * c.montant / total) * 100) / 100 : 0;
+}
+
+/** Étape suivante du contrat : Demandé → Préparé par l'agent, en relecture par Camille → Envoyé à la signature → Signé. */
+export const contratSuivant = (s: StatutContrat): StatutContrat | null => STATUTS_CONTRAT[STATUTS_CONTRAT.indexOf(s) + 1] ?? null;

@@ -4,6 +4,8 @@ import { AlertTriangle, CalendarDays, CheckCircle2 } from "lucide-react";
 import { Bar as RBar, BarChart, CartesianGrid, ComposedChart, Legend, Line as RLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { PageHeader, VersionTag } from "@/components/AppShell";
 import { AppShellAvatar } from "@/components/dossier/bits";
+import { PlanningDeviseurs } from "@/components/pilotage/PlanningDeviseurs";
+import { StatsOffres } from "@/components/pilotage/StatsOffres";
 import { Bar, DOT, Kpi, Section, TD, TDR, TH, THR, TXT, kEur, pct, pts } from "@/components/pilotage/ui";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -29,9 +31,11 @@ function PilotagePage() {
       <PageHeader title="Pilotage" subtitle="Vue direction : chantiers en cours et résultats commerciaux"
         actions={<Select value={periode} onValueChange={(v) => setPeriode(v as Periode)}><SelectTrigger className="w-56 bg-background"><CalendarDays className="h-4 w-4" /><SelectValue /></SelectTrigger><SelectContent>{(Object.keys(PERIODES) as Periode[]).map((p) => <SelectItem key={p} value={p}>{PERIODES[p]}</SelectItem>)}</SelectContent></Select>} />
       <Tabs defaultValue="chantiers" className="px-8 py-5">
-        <TabsList><TabsTrigger value="chantiers">Chantiers en cours<VersionTag version="V3" /></TabsTrigger><TabsTrigger value="devis">Offres en cours<VersionTag version="V3" /></TabsTrigger></TabsList>
+        <TabsList><TabsTrigger value="chantiers">Chantiers en cours<VersionTag version="V3" /></TabsTrigger><TabsTrigger value="devis">Offres en cours<VersionTag version="V3" /></TabsTrigger><TabsTrigger value="planning">Planning des deviseurs<VersionTag version="V3" /></TabsTrigger><TabsTrigger value="stats">Statistiques des offres<VersionTag version="V3" /></TabsTrigger></TabsList>
         <TabsContent value="chantiers" className="mt-5"><Chantiers periode={periode} /></TabsContent>
         <TabsContent value="devis" className="mt-5"><Devis periode={periode} /></TabsContent>
+        <TabsContent value="planning" className="mt-5"><PlanningDeviseurs /></TabsContent>
+        <TabsContent value="stats" className="mt-5"><StatsOffres /></TabsContent>
       </Tabs>
     </div>
   );

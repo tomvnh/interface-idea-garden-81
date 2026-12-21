@@ -26,7 +26,7 @@ function Page() {
   const [vert, setVert] = useState([85]); const [orange, setOrange] = useState([60]);
   const [open, setOpen] = useState(false); const [dos, setDos] = useState("place-verte"); const [state, setState] = useState<"idle" | "run" | "done">("idle");
   const versions = [
-    { v: a.version, date: a.modifLe, auteur: a.modifPar, resume: "Seuil d'âge des prix ramené à 18 mois" },
+    { v: a.version, date: a.modifLe, auteur: a.modifPar, resume: "Seuil d'âge des prix ramené à 12 mois" },
     { v: "v" + (parseFloat(a.version.slice(1)) - 0.1).toFixed(1), date: "12/12/2026", auteur: "BV", resume: "Ventilation fourniture / heures obligatoire" },
     { v: "v1.0", date: "03/10/2026", auteur: "MD", resume: "Première version" },
   ];
@@ -46,7 +46,7 @@ function Page() {
         <div className="space-y-4">
           <div className="text-sm font-medium">Règles</div>
           {a.id === "commandes" ? <CommandesRules /> : <><MargesTable /><TauxTable /></>}
-          <div className="rounded-lg border bg-background p-4 text-sm"><div className="flex items-center justify-between"><span>Âge maximal d'un prix</span><div className="flex items-center gap-1"><Input defaultValue={18} className="h-8 w-16 text-right" /><span className="text-muted-foreground">mois</span></div></div></div>
+          <div className="rounded-lg border bg-background p-4 text-sm"><div className="flex items-center justify-between"><span>Âge maximal d'un prix</span><div className="flex items-center gap-1"><Input defaultValue={12} className="h-8 w-16 text-right" /><span className="text-muted-foreground">mois</span></div></div></div>
           <div className="space-y-5 rounded-lg border bg-background p-4 text-sm">
             <div><div className="mb-2 flex justify-between"><span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-ok" />Seuil de confiance vert</span><b>{vert[0]} %</b></div><Slider value={vert} onValueChange={setVert} min={50} max={100} /></div>
             <div><div className="mb-2 flex justify-between"><span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-warn" />Seuil de confiance orange</span><b>{orange[0]} %</b></div><Slider value={orange} onValueChange={setOrange} min={20} max={90} /></div>

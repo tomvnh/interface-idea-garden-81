@@ -1,7 +1,11 @@
 import { Link } from "@tanstack/react-router";
 import { BarChart3, BookOpen, Bot, Building2, FolderKanban, HardHat, Users } from "lucide-react";
 import type { ReactNode } from "react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { USERS, VUES, type Vue } from "@/data/mock";
 import { useStore } from "@/lib/store";
+
+const VUE_LABEL: Record<Vue, string> = { BV: "Benoît · direction", MM: "Maxime · gestionnaire" };
 
 const NAV = [
   { to: "/dossiers", label: "Dossiers", icon: FolderKanban, version: "V1" },
@@ -21,6 +25,9 @@ export function VersionTag({ version }: { version: "V1" | "V2" | "V3" }) {
 export function AppShell({ children }: { children: ReactNode }) {
   const show = useStore((s) => s.showVersions);
   const setShow = useStore((s) => s.setShowVersions);
+  const vue = useStore((s) => s.vue);
+  const setVue = useStore((s) => s.setVue);
+  const moi = USERS.find((u) => u.id === vue);
   return (
     <div className="min-h-screen bg-surface">
       <aside className="fixed inset-y-0 left-0 z-20 flex w-60 flex-col border-r bg-sidebar">
@@ -35,9 +42,15 @@ export function AppShell({ children }: { children: ReactNode }) {
             </Link>
           ))}
         </nav>
-        <div className="flex items-center gap-3 border-t px-5 py-4">
-          <Avatar initials="BV" />
-          <div className="text-sm leading-tight"><div className="font-medium">Benoît V.</div><div className="text-xs text-muted-foreground">Directeur commercial</div></div>
+        <div className="space-y-3 border-t px-5 py-4">
+          <div className="flex items-center gap-3">
+            <Avatar initials={vue} />
+            <div className="min-w-0 text-sm leading-tight"><div className="truncate font-medium">{vue === "BV" ? "Benoît V." : moi?.nom}</div><div className="truncate text-xs text-muted-foreground">{moi?.role}</div></div>
+          </div>
+          <div className="grid gap-1">
+            <span id="vue-label" className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Voir en tant que</span>
+            <Select value={vue} onValueChange={(v) => setVue(v as Vue)}><SelectTrigger aria-labelledby="vue-label" className="h-8 bg-background text-xs"><SelectValue>{VUE_LABEL[vue]}</SelectValue></SelectTrigger><SelectContent>{VUES.map((v) => <SelectItem key={v} value={v}>{VUE_LABEL[v]}</SelectItem>)}</SelectContent></Select>
+          </div>
         </div>
       </aside>
       <main className="ml-60 min-w-0">

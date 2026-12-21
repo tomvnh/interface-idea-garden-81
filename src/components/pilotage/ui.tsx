@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { StatutContrat, StatutEtat } from "@/data/mock";
 import type { Couleur } from "@/lib/pilotage";
 
 export const DOT: Record<Couleur, string> = { vert: "bg-ok", orange: "bg-warn", rouge: "bg-bad" };
@@ -42,3 +43,16 @@ export const TD = "px-3 py-2.5";
 export const TDR = "whitespace-nowrap px-3 py-2.5 text-right tabular-nums";
 
 export const CMD_VARIANT: Record<"Brouillon" | "Envoyée" | "Confirmée", "secondary" | "warn" | "ok"> = { Brouillon: "secondary", Envoyée: "warn", Confirmée: "ok" };
+
+export const ETAT_VARIANT: Record<StatutEtat, "secondary" | "warn" | "ok" | "ai" | "outline"> = { "Prêt": "secondary", "Envoyé archi": "ai", "À finaliser": "warn", "À facturer": "warn", "Facture envoyée": "ok", "Continuer dans l'E.A.": "outline", "Néant ce mois": "outline", "Décompte": "ok" };
+export const CONTRAT_VARIANT: Record<StatutContrat, "secondary" | "warn" | "ok" | "ai"> = { "Demandé": "secondary", "Préparé par l'agent, en relecture par Camille": "ai", "Envoyé à la signature": "warn", "Signé": "ok" };
+
+/** Délai écoulé : barre et « 122 j / 322 j ». */
+export function Delai({ ecoules, total }: { ecoules: number; total: number }) {
+  return (
+    <div className="flex items-center gap-2">
+      <div className="h-1.5 w-14 shrink-0 rounded-full bg-secondary"><div className="h-1.5 rounded-full bg-primary" style={{ width: `${total ? Math.min((ecoules / total) * 100, 100) : 0}%` }} /></div>
+      <span className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">{ecoules} j / {total} j</span>
+    </div>
+  );
+}

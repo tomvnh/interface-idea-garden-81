@@ -18,7 +18,19 @@ export const USERS = [
   { id: "PS", nom: "Perrine", role: "Acheteuse" },
   { id: "MD", nom: "Marc", role: "Direction" },
   { id: "OB", nom: "Olivier", role: "Achats et entrepôts" },
+  { id: "MG", nom: "Martin Glesner", role: "Gestionnaire de chantier" },
+  { id: "MM", nom: "Maxime Mahy", role: "Gestionnaire de chantier" },
+  { id: "AM", nom: "Alexandre Meas", role: "Gestionnaire de chantier" },
+  { id: "ME", nom: "Martin Erman", role: "Gestionnaire de chantier" },
+  { id: "SD", nom: "Sammy Dutranoit", role: "Gestionnaire de chantier" },
+  { id: "CC", nom: "Camille", role: "Comptabilité" },
+  { id: "CH", nom: "Charles", role: "Référent IA" },
 ];
+/** Gestionnaires de chantier (identifiants de USERS). */
+export const GESTIONNAIRES_IDS = ["MG", "MM", "AM", "ME", "SD"];
+/** Profils proposés par « Voir en tant que ». */
+export const VUES = ["BV", "MM"] as const;
+export type Vue = (typeof VUES)[number];
 
 /** Date fictive « aujourd'hui » de la démo. */
 export const DEMO_TODAY = new Date("2027-02-13");
@@ -297,7 +309,7 @@ export const AGENTS = [
   { id: "points", nom: "Points d'attention", desc: "Repère les lacunes, les points flous et les questions à poser à l'architecte.", version: "v1.2", modifPar: "VD", modifLe: "20/01/2027",
     instructions: "Compare le métré et le cahier des charges ligne par ligne.\n\n- Lacune : un élément décrit dans le cahier sans quantité dans le métré.\n- Point flou : une prescription incomplète ou ambiguë.\n- Question à l'architecte : une contradiction entre deux documents.\n\nCite toujours l'article et la page du cahier des charges. Une phrase d'explication par point, sans jargon." },
   { id: "chiffrage", nom: "Chiffrage", desc: "Écrit les prix dans l'Excel à partir de la Bible et des offres reçues.", version: "v2.3", modifPar: "BV", modifLe: "09/02/2027",
-    instructions: "Pour chaque ligne du métré :\n\n1. Cherche les postes les plus proches dans la Bible de prix (désignation, unité, dimensions).\n2. Préfère les prix de moins de 18 mois. Si le seul prix disponible est plus ancien, utilise-le mais marque la ligne en orange.\n3. Ventile le prix en fourniture, heures et sous-traitance selon le poste de référence.\n4. Pour un lot sous-traité, utilise l'offre retenue ; à défaut, l'offre la plus proche, en orange.\n5. Ne jamais inventer un prix sans référence : laisse la cellule vide et marque la ligne en rouge.\n6. Signale tout écart avec le cahier des charges (matériau, performance, épaisseur).\n7. Indique toujours ta source et la date du prix." },
+    instructions: "Pour chaque ligne du métré :\n\n1. Cherche les postes les plus proches dans la Bible de prix (désignation, unité, dimensions).\n2. Préfère les prix de moins de 12 mois. Si le seul prix disponible est plus ancien, utilise-le mais marque la ligne en orange.\n3. Ventile le prix en fourniture, heures et sous-traitance selon le poste de référence.\n4. Pour un lot sous-traité, utilise l'offre retenue ; à défaut, l'offre la plus proche, en orange.\n5. Ne jamais inventer un prix sans référence : laisse la cellule vide et marque la ligne en rouge.\n6. Signale tout écart avec le cahier des charges (matériau, performance, épaisseur).\n7. Indique toujours ta source et la date du prix." },
   { id: "sous-traitants", nom: "Demandes de prix et comparatif", desc: "Prépare les demandes de prix et compare les offres reçues.", version: "v1.1", modifPar: "PS", modifLe: "15/01/2027",
     instructions: "Pour chaque lot sous-traité, propose trois sous-traitants du carnet ayant déjà travaillé sur ce lot.\n\nRédige une demande de prix courte et polie, avec l'extrait du métré, les articles du cahier des charges et les plans utiles.\n\nDans le comparatif, aligne les offres sur les lignes du métré et signale les lignes non chiffrées, les variantes et la pose non incluse." },
   { id: "bible", nom: "Bible de prix", desc: "Propose les nouveaux prix à verser dans la Bible à la fin d'un dossier.", version: "v1.0", modifPar: "BV", modifLe: "05/01/2027",
@@ -328,7 +340,7 @@ export const IMPORT_COMPTA = "2027-03-01";
 export const MONTANTS_DOSSIERS: Record<string, number> = { "rue-haute": 540000, "clos-fleuri": 720000, "rue-neuve": 410000, "rue-du-parc": 865000, "rue-basse": 630000, "place-verte": 980000, "rue-longue": 390000, "rue-des-ecoles": 560000, "residence-du-lac": 1850000, "rue-de-la-fontaine": 1240000, "avenue-brassine": 940000, "chaussee-de-mons": 610000, "dreve-des-chenes": 480000, "rue-des-carmes": 690000, "quai-des-brasseurs": 1120000 };
 
 export interface LotChantier { nom: string; prevu: number; vente: number; realise: number; demarrage: string; cloture?: boolean }
-export interface Chantier { id: string; nom: string; architecte: string; gestionnaire: string; demarrage: string; figeLe: string; adresse: string; dossierId?: string; lots: LotChantier[] }
+export interface Chantier { id: string; nom: string; /** N° de chantier. */ numero: string; architecte: string; gestionnaire: string; demarrage: string; /** Date de fin prévue. */ fin: string; figeLe: string; adresse: string; dossierId?: string; lots: LotChantier[] }
 export type StatutCommande = "Brouillon" | "Envoyée" | "Confirmée";
 export type TypeCommande = "Sous-traitance" | "Fourniture";
 export interface LigneCommande { ref: string; designation: string; unite: string; qte: number; pu: number; total: number; /** Quantité du métré quand l'offre en diffère. */ qteMetre?: number }
@@ -346,15 +358,15 @@ const L = (nom: string, prevu: number, vente: number, realise: number, demarrage
 const GO = "Gros œuvre", TO = "Toiture", ME = "Menuiseries extérieures", TE = "Techniques", PA = "Parachèvements";
 
 export const CHANTIERS: Chantier[] = [
-  { id: "avenue-des-tilleuls", nom: "Avenue des Tilleuls", architecte: "Atelier Lignes", gestionnaire: "BV", demarrage: "2026-05-04", figeLe: "2026-04-10", adresse: "Avenue des Tilleuls 24, 7000 Mons", dossierId: "avenue-des-tilleuls", lots: [
+  { id: "avenue-des-tilleuls", nom: "Avenue des Tilleuls", numero: "C26-01", architecte: "Atelier Lignes", gestionnaire: "MM", demarrage: "2026-05-04", fin: "2027-07-30", figeLe: "2026-04-10", adresse: "Avenue des Tilleuls 24, 7000 Mons", dossierId: "avenue-des-tilleuls", lots: [
     L(GO, 260000, 296000, 248000, "2026-05-04", true), L(TO, 70000, 79500, 60000, "2026-09-14"), L(ME, 120000, 136000, 80000, "2026-10-05"), L(TE, 150000, 170500, 30000, "2026-11-16"), L(PA, 121600, 138000, 0, "2027-05-03")] },
-  { id: "chemin-du-moulin", nom: "Chemin du Moulin", architecte: "Bureau Ardoise", gestionnaire: "VD", demarrage: "2026-10-12", figeLe: "2026-09-02", adresse: "Chemin du Moulin 7, 1300 Wavre", dossierId: "chemin-du-moulin", lots: [
+  { id: "chemin-du-moulin", nom: "Chemin du Moulin", numero: "C26-02", architecte: "Bureau Ardoise", gestionnaire: "MG", demarrage: "2026-10-12", fin: "2027-08-27", figeLe: "2026-09-02", adresse: "Chemin du Moulin 7, 1300 Wavre", dossierId: "chemin-du-moulin", lots: [
     L(GO, 160000, 178000, 120000, "2026-10-12"), L(TO, 45000, 50000, 20000, "2027-02-15"), L(ME, 75000, 83000, 0, "2027-03-22"), L(TE, 82000, 91000, 0, "2027-05-17"), L(PA, 70000, 78000, 0, "2027-07-05")] },
-  { id: "rue-de-la-station", nom: "Rue de la Station", architecte: "Studio Charpente", gestionnaire: "PS", demarrage: "2026-12-07", figeLe: "2026-11-18", adresse: "Rue de la Station 112, 6000 Charleroi", dossierId: "rue-de-la-station", lots: [
+  { id: "rue-de-la-station", nom: "Rue de la Station", numero: "C26-03", architecte: "Studio Charpente", gestionnaire: "AM", demarrage: "2026-12-07", fin: "2027-10-15", figeLe: "2026-11-18", adresse: "Rue de la Station 112, 6000 Charleroi", dossierId: "rue-de-la-station", lots: [
     L(GO, 200000, 228000, 190000, "2026-12-07", true), L(TO, 55000, 63000, 41000, "2027-02-01"), L(ME, 95000, 109000, 30000, "2027-02-22"), L(TE, 130000, 150000, 52000, "2027-03-01"), L(PA, 85500, 100000, 0, "2027-06-07")] },
-  { id: "clos-des-erables", nom: "Clos des Érables", architecte: "Atelier Nord", gestionnaire: "BV", demarrage: "2027-01-11", figeLe: "2026-12-15", adresse: "Clos des Érables 3, 1410 Waterloo", dossierId: "clos-des-erables", lots: [
+  { id: "clos-des-erables", nom: "Clos des Érables", numero: "C26-04", architecte: "Atelier Nord", gestionnaire: "MM", demarrage: "2027-01-11", fin: "2027-11-26", figeLe: "2026-12-15", adresse: "Clos des Érables 3, 1410 Waterloo", dossierId: "clos-des-erables", lots: [
     L(GO, 380000, 440000, 210000, "2027-01-11"), L(TO, 95000, 110000, 15000, "2027-03-08"), L(ME, 210000, 245000, 40000, "2027-03-29"), L(TE, 170000, 198000, 12000, "2027-04-19"), L(PA, 134000, 157000, 0, "2027-06-14")] },
-  { id: "rue-longue", nom: "Rue Longue", architecte: "Studio Charpente", gestionnaire: "VD", demarrage: "2027-03-29", figeLe: "2027-03-05", adresse: "Rue Longue 58, 7500 Tournai", dossierId: "rue-longue", lots: [
+  { id: "rue-longue", nom: "Rue Longue", numero: "C27-01", architecte: "Studio Charpente", gestionnaire: "ME", demarrage: "2027-03-29", fin: "2027-12-17", figeLe: "2027-03-05", adresse: "Rue Longue 58, 7500 Tournai", dossierId: "rue-longue", lots: [
     L(GO, 120000, 135000, 0, "2027-03-29"), L(TO, 32000, 36000, 0, "2027-04-14"), L(ME, 60000, 67000, 0, "2027-05-03"), L(TE, 75000, 84000, 0, "2027-05-24"), L(PA, 60100, 68000, 0, "2027-07-12")] },
 ];
 
@@ -472,7 +484,7 @@ export const DEVIS_HIST: DevisHist[] = [
     return { id: "h" + i, nom: `${RUES[i % RUES.length]} ${(i % 7) + 2}`, architecte: ARCHIS[(i * 3 + Math.floor(i / 4)) % 4]!, resp: RESPS[(i + Math.floor(i / 3)) % 3]!,
       date: `${y}-${String(mm).padStart(2, "0")}-${String(1 + ((i * 5) % 14)).padStart(2, "0")}`, montant: 320000 + ((i * 137) % 9) * 95000, issue: i % 5 === 0 ? "gagne" : "perdu" };
   }),
-  ...CHANTIERS.map((c): DevisHist => ({ id: "w-" + c.id, nom: c.nom, architecte: c.architecte, resp: c.gestionnaire, date: c.figeLe, montant: c.lots.reduce((a, l) => a + l.vente, 0), issue: "gagne" })),
+  ...CHANTIERS.map((c): DevisHist => ({ id: "w-" + c.id, nom: c.nom, architecte: c.architecte, resp: DOSSIERS.find((d) => d.id === c.dossierId)?.resp ?? "BV", date: c.figeLe, montant: c.lots.reduce((a, l) => a + l.vente, 0), issue: "gagne" })),
 ];
 export const ARCHIS_LIST = ARCHIS;
 
@@ -490,29 +502,91 @@ export interface LigneAvancement {
   qtePrevue: number; qteAvant: number; qteMois: number; puVente: number;
   origine: "Sous-traitant" | "Derey"; sousTraitant?: string; fichier?: string;
 }
+export type StatutEtat = "Prêt" | "Envoyé archi" | "À finaliser" | "À facturer" | "Facture envoyée" | "Continuer dans l'E.A." | "Néant ce mois" | "Décompte";
+export const STATUTS_ETAT: StatutEtat[] = ["Prêt", "Envoyé archi", "À finaliser", "À facturer", "Facture envoyée", "Continuer dans l'E.A.", "Néant ce mois", "Décompte"];
 export interface EtatAvancement {
-  id: string; chantierId: string; mois: string; statut: "Brouillon" | "Envoyé";
+  id: string; chantierId: string; mois: string; statut: StatutEtat;
   lignes: LigneAvancement[];
 }
 
-const RATIOS_AVANCEMENT: Record<string, Record<string, number>> = {
-  "2027-01": { [GO]: 0.35, [TO]: 0.1, [ME]: 0.1, [TE]: 0.05, [PA]: 0 },
-  "2027-02": { [GO]: 0.15, [TO]: 0.1, [ME]: 0.1, [TE]: 0.05, [PA]: 0 },
+/** Mois en cours de l'espace Chantiers. */
+export const MOIS_COURANT = "2027-03";
+/** Statut de l'état d'avancement du mois en cours, par chantier. */
+export const STATUT_MOIS_COURANT: Record<string, StatutEtat> = { "avenue-des-tilleuls": "Prêt", "chemin-du-moulin": "Envoyé archi", "rue-de-la-station": "À facturer", "clos-des-erables": "À finaliser", "rue-longue": "Néant ce mois" };
+
+type PlanMois = [mois: string, ratios: [number, number, number, number, number], statut?: StatutEtat];
+/** Part de chaque lot (gros œuvre, toiture, menuiseries, techniques, parachèvements) réalisée chaque mois. */
+const PLAN_ETATS: Record<string, PlanMois[]> = {
+  "avenue-des-tilleuls": [["2026-05", [0.15, 0, 0, 0, 0]], ["2026-06", [0.2, 0, 0, 0, 0]], ["2026-07", [0.2, 0, 0, 0, 0]], ["2026-08", [0, 0, 0, 0, 0], "Néant ce mois"], ["2026-09", [0.2, 0.3, 0, 0, 0]], ["2026-10", [0.15, 0.3, 0.2, 0, 0]], ["2026-11", [0.1, 0.2, 0.2, 0.1, 0]], ["2026-12", [0, 0, 0.2, 0.05, 0]], ["2027-01", [0, 0, 0, 0, 0], "Continuer dans l'E.A."], ["2027-02", [0, 0, 0.1, 0.1, 0]]],
+  "chemin-du-moulin": [["2026-10", [0.2, 0, 0, 0, 0]], ["2026-11", [0.25, 0, 0, 0, 0]], ["2026-12", [0.15, 0, 0, 0, 0]], ["2027-01", [0.15, 0, 0, 0, 0]], ["2027-02", [0.1, 0.3, 0, 0, 0]]],
+  "rue-de-la-station": [["2026-12", [0.3, 0, 0, 0, 0]], ["2027-01", [0.4, 0, 0, 0, 0]], ["2027-02", [0.3, 0.5, 0.2, 0, 0]]],
+  "clos-des-erables": [["2027-01", [0.35, 0.1, 0.1, 0.05, 0]], ["2027-02", [0.15, 0.1, 0.1, 0.05, 0]]],
 };
 
-/** Deux mois cohérents avec les lots et les prix de vente de Clos des Érables. */
-export const ETATS_AVANCEMENT: EtatAvancement[] = Object.entries(RATIOS_AVANCEMENT).map(([mois, ratios], mi) => {
-  const ch = CHANTIERS.find((c) => c.id === "clos-des-erables")!;
-  const lignes = ch.lots.flatMap((lot) => {
-    const ratio = ratios[lot.nom] ?? 0;
-    const avantRatio = mi === 0 ? 0 : (RATIOS_AVANCEMENT["2027-01"]?.[lot.nom] ?? 0);
-    return scaleLignes(TPL[lot.nom]!, lot.vente).map((l, i): LigneAvancement => ({
-      id: `${mois}-${l.ref}`, lot: lot.nom, designation: l.designation, unite: l.unite,
-      qtePrevue: l.qte, qteAvant: r2(l.qte * avantRatio), qteMois: r2(l.qte * ratio), puVente: l.pu,
-      origine: lot.nom === GO ? "Derey" : "Sous-traitant",
-      ...(lot.nom === GO ? {} : { sousTraitant: OFFRANT[lot.nom], fichier: `Avancement_${slug(lot.nom)}_${mois}.xlsx` }),
-      ...(mois === "2027-02" && lot.nom === TO && i === 1 ? { qteAvant: r2(l.qte * 0.95), qteMois: r2(l.qte * 0.1) } : {}),
-    }));
+/** États des mois passés, cohérents avec les lots et les prix de vente de chaque chantier. */
+export const ETATS_AVANCEMENT: EtatAvancement[] = Object.entries(PLAN_ETATS).flatMap(([chantierId, plan]) => {
+  const ch = CHANTIERS.find((c) => c.id === chantierId)!;
+  return plan.map(([mois, ratios, statut], mi): EtatAvancement => {
+    const lignes = ch.lots.flatMap((lot, li) => {
+      const ratio = ratios[li] ?? 0;
+      const avantRatio = plan.slice(0, mi).reduce((a, m) => a + (m[1][li] ?? 0), 0);
+      return scaleLignes(TPL[lot.nom]!, lot.vente).map((l, i): LigneAvancement => ({
+        id: `${chantierId}-${mois}-${l.ref}`, lot: lot.nom, designation: l.designation, unite: l.unite,
+        qtePrevue: l.qte, qteAvant: r2(l.qte * avantRatio), qteMois: r2(l.qte * ratio), puVente: l.pu,
+        origine: lot.nom === GO ? "Derey" : "Sous-traitant",
+        ...(lot.nom === GO ? {} : { sousTraitant: OFFRANT[lot.nom], fichier: `Avancement_${slug(lot.nom)}_${mois}.xlsx` }),
+        ...(chantierId === "clos-des-erables" && mois === "2027-02" && lot.nom === TO && i === 1 ? { qteAvant: r2(l.qte * 0.95), qteMois: r2(l.qte * 0.1) } : {}),
+      }));
+    });
+    return { id: `ea-${chantierId}-${mois}`, chantierId, mois, statut: statut ?? "Facture envoyée", lignes };
   });
-  return { id: `ea-${mois}`, chantierId: ch.id, mois, statut: "Envoyé", lignes };
 });
+
+/* ───────────── Contrats sous-traitants ───────────── */
+
+export type StatutContrat = "Demandé" | "Préparé par l'agent, en relecture par Camille" | "Envoyé à la signature" | "Signé";
+export const STATUTS_CONTRAT: StatutContrat[] = ["Demandé", "Préparé par l'agent, en relecture par Camille", "Envoyé à la signature", "Signé"];
+/** Contrats déjà demandés à Camille ; les deux commandes les plus récentes de Clos des Érables restent à demander. */
+export const CONTRATS_INITIAUX: Record<string, StatutContrat> = Object.fromEntries(COMMANDES.filter((c) => c.type === "Sous-traitance" && c.statut !== "Brouillon" && !(c.statut === "Envoyée" && c.date >= "2027-02-20"))
+  .map((c): [string, StatutContrat] => [c.id, c.statut === "Envoyée" ? "Préparé par l'agent, en relecture par Camille" : c.date >= "2027-02-10" ? "Envoyé à la signature" : "Signé"]));
+
+/* ───────────── Planning des deviseurs ───────────── */
+
+/** Offre placée à la main dans le planning : `debut` est le lundi de la première semaine. */
+export interface Placement { id: string; dossierId: string; deviseur: string; debut: string; semaines: number }
+export const PLANNING_INITIAL: Placement[] = [
+  { id: "p1", dossierId: "rue-du-parc", deviseur: "VD", debut: "2027-02-08", semaines: 2 },
+  { id: "p2", dossierId: "rue-neuve", deviseur: "VD", debut: "2027-02-08", semaines: 2 },
+  { id: "p3", dossierId: "rue-haute", deviseur: "VD", debut: "2027-02-22", semaines: 1 },
+  { id: "p4", dossierId: "clos-fleuri", deviseur: "BV", debut: "2027-02-15", semaines: 3 },
+  { id: "p5", dossierId: "rue-basse", deviseur: "BV", debut: "2027-03-01", semaines: 2 },
+  { id: "p6", dossierId: "dreve-des-chenes", deviseur: "BV", debut: "2027-03-15", semaines: 1 },
+];
+
+/* ───────────── Statistiques des offres (récapitulatif Derey) ───────────── */
+
+export type IssueOffre = "Acceptée" | "Refusée" | "Non suivie";
+export interface OffreRecap { annee: number; deviseur: string; architecte: string; montant: number; issue: IssueOffre }
+const ARCHIS_RECAP = [...ARCHIS, "Agence Pierre & Bois", "Bureau Quatre Façades"];
+const POIDS_ARCHIS = [0, 0, 0, 1, 1, 2, 2, 2, 2, 3, 4, 5];
+/** Trois années fictives d'offres, à la manière du fichier « Récapitulatif des projets ». */
+export const RECAP_OFFRES: OffreRecap[] = [2024, 2025, 2026].flatMap((annee, y) => Array.from({ length: 44 + y * 4 }, (_, i): OffreRecap => ({
+  annee, deviseur: i % 5 < 3 ? "BV" : "VD", architecte: ARCHIS_RECAP[POIDS_ARCHIS[(i * 5 + y) % POIDS_ARCHIS.length]!]!,
+  montant: 180000 + ((i * 173 + y * 61) % 11) * 85000, issue: i % 4 === 0 ? "Acceptée" : i % 7 === 3 ? "Non suivie" : "Refusée",
+})));
+
+/* ───────────── Règles communes ───────────── */
+
+export const REGLES_COMMUNES = {
+  tauxHoraire: 47.5, feeSousTraitance: 10, arrondiHeures: 4, ageMaxPrixMois: 12,
+  colonnesRetirees: ["Commentaire interne", "Outil de calcul", "Rentabilité", "Colonnes IA (Confiance IA, Commentaire IA, Source du prix)", "États d'avancement"],
+};
+
+AGENTS.push(
+  { id: "creation-email", nom: "Création de dossier depuis un email", desc: "Lit l'email de l'architecte et préremplit le nouveau dossier.", version: "v1.0", modifPar: "CH", modifLe: "16/12/2026",
+    instructions: "Quand un email de demande de prix est déposé :\n\n1. Relève le nom du chantier, l'adresse, le client, l'architecte et la nature des travaux.\n2. Relève la date de réception, la date de remise souhaitée et le démarrage souhaité.\n3. Propose le prochain numéro d'offre, sans le réserver.\n4. Classe les pièces jointes dans « 01 Dossier reçu pour appel d'offres ».\n5. Laisse vide tout champ que l'email ne donne pas : un humain complète et crée le dossier." },
+  { id: "nettoyage", nom: "Nettoyage de la version architecte", desc: "Retire du devis les colonnes internes avant l'envoi à l'architecte.", version: "v1.0", modifPar: "CH", modifLe: "16/12/2026",
+    instructions: "Avant chaque envoi à l'architecte :\n\n1. Pars du fichier de travail du devis, sans le modifier.\n2. Retire les colonnes internes : commentaire interne, outil de calcul, rentabilité, colonnes IA, états d'avancement.\n3. Vérifie que les totaux par lot et le total général sont identiques au fichier de travail.\n4. Nomme le fichier « Devis <chantier> - Envoi <n>.xlsx » et range-le dans « 04 Envois architecte ».\n5. Tu n'envoies rien : l'email part depuis Outlook, après relecture." },
+  { id: "contrats", nom: "Contrats sous-traitants", desc: "Prépare le contrat de sous-traitance à partir de la demande, pour relecture par Camille.", version: "v1.0", modifPar: "CC", modifLe: "16/12/2026",
+    instructions: "Quand une demande de contrat arrive pour une commande de sous-traitance :\n\n1. Reprends le sous-traitant, son n° de TVA, le chantier et son n° de chantier.\n2. Reprends les dates de début et de fin, le n° et la date du devis du sous-traitant.\n3. Compare le montant du devis du sous-traitant au montant de notre devis et signale l'écart.\n4. Reprends les conditions de paiement du carnet des sous-traitants.\n5. Remplis le modèle de contrat Derey et soumets-le à Camille : elle relit avant tout envoi à la signature." },
+);

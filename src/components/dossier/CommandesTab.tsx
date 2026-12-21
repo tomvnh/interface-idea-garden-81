@@ -1,9 +1,11 @@
+import { useState } from "react";
 import { Lock, PackagePlus, ShoppingCart } from "lucide-react";
+import { ContratDialog } from "@/components/chantier/Contrat";
 import { CMD_VARIANT, TD, TDR, TH, THR } from "@/components/pilotage/ui";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { USERS, type Chantier } from "@/data/mock";
-import { totalLignes } from "@/lib/commandes";
+import { commandeAuPlusTard, commandeEnRetard, totalLignes } from "@/lib/commandes";
 import { fmtDate, fmtEur } from "@/lib/format";
 import { useStore } from "@/lib/store";
 import { CommandePanel, type Cible } from "./CommandePanel";
@@ -11,6 +13,8 @@ import { CommandePanel, type Cible } from "./CommandePanel";
 export function CommandesTab({ chantier: ch, cible, setCible }: { chantier: Chantier; cible: Cible | null; setCible: (c: Cible | null) => void }) {
   const all = useStore((s) => s.commandes);
   const offres = useStore((s) => s.offres);
+  const contrats = useStore((s) => s.contrats);
+  const [contratDe, setContratDe] = useState<string | null>(null);
   const cmds = all.filter((c) => c.chantierId === ch.id);
   const gest = USERS.find((u) => u.id === ch.gestionnaire);
   return (
@@ -30,8 +34,13 @@ export function CommandesTab({ chantier: ch, cible, setCible }: { chantier: Chan
           })}</tbody>
         </table></div>
       </section>
-      <section className="rounded-lg border bg-card"><div className="border-b px-4 py-3"><h2 className="text-sm font-semibold">Toutes les commandes du chantier</h2></div>{cmds.length === 0 ? <div className="px-4 py-6 text-center text-sm text-muted-foreground">Aucune commande pour l'instant.</div> : <div className="overflow-x-auto"><table className="w-full text-sm"><thead className="border-b bg-secondary/40"><tr><th className={TH}>N° de commande</th><th className={TH}>Date</th><th className={TH}>Sous-traitant ou fournisseur</th><th className={TH}>Lot</th><th className={THR}>Montant HTVA</th><th className={TH}>Statut</th></tr></thead><tbody>{[...cmds].sort((a, b) => b.date.localeCompare(a.date)).map((c) => <tr key={c.id} onClick={() => setCible({ kind: "cmd", id: c.id })} className="cursor-pointer border-b last:border-0 hover:bg-accent/40"><td className={`${TD} font-mono text-xs`}>{c.num}</td><td className={`${TD} tabular-nums`}>{fmtDate(c.date)}</td><td className={TD}>{c.fournisseur}</td><td className={TD}>{c.lot}</td><td className={TDR}>{fmtEur(c.montant)}</td><td className={TD}><Badge variant={CMD_VARIANT[c.statut]}>{c.statut}</Badge></td></tr>)}</tbody></table></div>}</section>
+      <section className="rounded-lg border bg-card"><div className="border-b px-4 py-3"><h2 className="text-sm font-semibold">Tableau des commandes</h2><p className="mt-0.5 text-xs text-muted-foreground">Format du tableau de commandes Derey · une ligne par commande</p></div>{cmds.length === 0 ? <div className="px-4 py-6 text-center text-sm text-muted-foreground">Aucune commande pour l'instant.</div> : <div className="overflow-x-auto"><table className="w-full text-sm"><thead className="border-b bg-secondary/40"><tr><th className={TH}>N°</th><th className={TH}>Objet</th><th className={TH}>ST ou fournisseur</th><th className={TH}>Traité par</th><th className={TH}>Date d'exécution selon planning</th><th className={TH}>Date de commande au plus tard</th><th className={TH}>Firme</th><th className={TH}>Statut</th></tr></thead><tbody>{[...cmds].sort((a, b) => a.demarrageLe.localeCompare(b.demarrageLe) || a.num.localeCompare(b.num)).map((c) => { const contrat = contrats[c.id]; return <tr key={c.id} onClick={() => setCible({ kind: "cmd", id: c.id })} className="cursor-pointer border-b align-top last:border-0 hover:bg-accent/40">
+        <td className={`${TD} whitespace-nowrap font-mono text-xs`}>{c.num}</td><td className={TD}>{c.lot}</td><td className={TD}>{c.type === "Sous-traitance" ? "ST" : "Fournisseur"}</td><td className={`${TD} whitespace-nowrap`}>{c.contact}</td><td className={`${TD} tabular-nums`}>{fmtDate(c.demarrageLe)}</td>
+        <td className={`${TD} tabular-nums ${commandeEnRetard(c) ? "font-medium text-bad" : ""}`}>{fmtDate(commandeAuPlusTard(c))}{commandeEnRetard(c) && <span className="block text-xs font-normal">Date dépassée</span>}</td>
+        <td className={TD}>{c.fournisseur}<span className="block text-xs tabular-nums text-muted-foreground">{fmtEur(c.montant)}</span></td>
+        <td className={TD}><Badge variant={CMD_VARIANT[c.statut]}>{c.statut}</Badge>{c.type === "Sous-traitance" && c.statut !== "Brouillon" && <div className="mt-1 text-xs">{contrat ? <><span className="text-muted-foreground">Contrat : {contrat}</span><button type="button" className="block font-medium text-primary hover:underline" onClick={(e) => { e.stopPropagation(); setContratDe(c.id); }}>Voir le contrat</button></> : <span className="text-warn">Contrat à demander à Camille</span>}</div>}</td></tr>; })}</tbody></table></div>}</section>
       <CommandePanel chantier={ch} cible={cible} onClose={() => setCible(null)} />
+      <ContratDialog commande={cmds.find((c) => c.id === contratDe) ?? null} chantier={ch} onClose={() => setContratDe(null)} />
     </div>
   );
 }

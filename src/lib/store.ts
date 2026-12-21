@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { CHANTIERS, COMMANDES, DEVIS_HIST, DOSSIERS, LISTES_A_ENVOYER, LOTS, METRE, MONTANTS_DOSSIERS, OFFRES_RETENUES, PILOTAGE_TODAY, offresPour, type Chantier, type Commande, type OffreRetenue, type StatutCommande, type DevisHist, type Dossier, type Envoi, type Line, type ListeValidee, type Statut } from "@/data/mock";
+import { CHANTIERS, COMMANDES, CONTRATS_INITIAUX, PLANNING_INITIAL, STATUT_MOIS_COURANT, type Placement, type StatutContrat, type StatutEtat, type Vue, DEVIS_HIST, DOSSIERS, LISTES_A_ENVOYER, LOTS, METRE, MONTANTS_DOSSIERS, OFFRES_RETENUES, PILOTAGE_TODAY, offresPour, type Chantier, type Commande, type OffreRetenue, type StatutCommande, type DevisHist, type Dossier, type Envoi, type Line, type ListeValidee, type Statut } from "@/data/mock";
 import { nowStr } from "@/lib/format";
 import { prochainNumero } from "@/lib/dossiers";
 import { EXERCICE_OFFRES } from "@/data/mock";
@@ -47,12 +47,32 @@ interface State {
   markWon: (id: string) => string | null;
   /** Offre refusée, avec la raison du refus. */
   markLost: (id: string, raison: string) => void;
+  /** Profil choisi dans « Voir en tant que ». */
+  vue: Vue;
+  setVue: (v: Vue) => void;
+  /** Statut de l'état d'avancement du mois en cours, par chantier. */
+  statutsMois: Record<string, StatutEtat>;
+  setStatutMois: (chantierId: string, statut: StatutEtat) => void;
+  /** Statut du contrat de sous-traitance, par commande. */
+  contrats: Record<string, StatutContrat>;
+  setContrat: (commandeId: string, statut: StatutContrat) => void;
+  /** Offres placées à la main dans le planning des deviseurs. */
+  planning: Placement[];
+  placerOffre: (p: Omit<Placement, "id">) => void;
 }
 
 const isoPlus = (days: number) => new Date(PILOTAGE_TODAY.getTime() + days * 86400000).toISOString().slice(0, 10);
 
 export const useStore = create<State>((set, get) => ({
   dossiers: DOSSIERS,
+  vue: "BV",
+  setVue: (vue) => set({ vue }),
+  statutsMois: STATUT_MOIS_COURANT,
+  setStatutMois: (chantierId, statut) => set((s) => ({ statutsMois: { ...s.statutsMois, [chantierId]: statut } })),
+  contrats: CONTRATS_INITIAUX,
+  setContrat: (commandeId, statut) => set((s) => ({ contrats: { ...s.contrats, [commandeId]: statut } })),
+  planning: PLANNING_INITIAL,
+  placerOffre: (p) => set((s) => ({ planning: [...s.planning, { ...p, id: "p" + (s.planning.length + 1) + "-" + p.dossierId }] })),
   lines: {},
   history: {},
   moveDossier: (id, statut) => set((s) => ({ dossiers: s.dossiers.map((d) => (d.id === id ? { ...d, statut } : d)) })),
@@ -105,7 +125,7 @@ export const useStore = create<State>((set, get) => ({
     }).filter((l) => l.prevu > 0);
     const chId = "ch-" + d.id;
     const today = PILOTAGE_TODAY.toISOString().slice(0, 10);
-    const ch: Chantier = { id: chId, nom: d.nom, architecte: d.architecte, gestionnaire: d.resp, demarrage: isoPlus(66), figeLe: today, adresse: `${d.nom} 1, 7000 Mons`, dossierId: d.id, lots };
+    const ch: Chantier = { id: chId, nom: d.nom, numero: `C27-${String(get().chantiers.filter((c) => c.numero.startsWith("C27-")).length + 1).padStart(2, "0")}`, architecte: d.architecte, gestionnaire: "SD", demarrage: isoPlus(66), fin: isoPlus(66 + 280), figeLe: today, adresse: `${d.nom} 1, 7000 Mons`, dossierId: d.id, lots };
     set((s) => ({
       dossiers: s.dossiers.map((x) => (x.id === id ? { ...x, statut: "Chantier en cours" } : x)),
       chantiers: [...s.chantiers.filter((c) => c.id !== chId), ch],

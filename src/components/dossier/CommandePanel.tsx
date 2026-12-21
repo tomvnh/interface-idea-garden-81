@@ -15,6 +15,7 @@ import { ARTICLES, CONDITIONS_DEREY, FOURNISSEURS, PILOTAGE_TODAY, SOUS_TRAITANT
 import { ecartPct, nextNum, offreExpiree, pointsAVerifier, recalc, totalLignes } from "@/lib/commandes";
 import { fmtDate, fmtEur, fmtNum } from "@/lib/format";
 import { useStore } from "@/lib/store";
+import { ContratBloc } from "@/components/chantier/Contrat";
 import { sleep } from "./bits";
 
 export type Cible = { kind: "lot"; lot: string } | { kind: "fourniture"; lot?: string | undefined } | { kind: "cmd"; id: string };
@@ -197,6 +198,7 @@ function PanelBody({ chantier, cible, onClose }: { chantier: Chantier; cible: Ci
           </div>
         </div>
       ))}
+      {step === 3 && !preparing && existing && existing.type === "Sous-traitance" && <ContratBloc commande={existing} chantier={chantier} />}
 
       {step < 3 && <div className="flex justify-between border-t pt-4">
         <Button variant="ghost" onClick={() => (step === 1 ? onClose() : setStep(1))}>{step === 1 ? "Annuler" : "Retour"}</Button>

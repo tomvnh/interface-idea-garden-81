@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Bot } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader, VersionTag } from "@/components/AppShell";
-import { MargesTable, TauxTable } from "@/components/Rules";
+import { MargesTable, ReglesCommunes } from "@/components/Rules";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { AGENTS } from "@/data/mock";
@@ -12,7 +12,7 @@ export const Route = createFileRoute("/agents/")({
   component: Page,
 });
 
-const AGENT_VERSION: Record<string, "V1" | "V2" | "V3"> = { lecture: "V1", conversion: "V1", points: "V1", "sous-traitants": "V1", chiffrage: "V2", bible: "V2", commandes: "V3", avancements: "V3" };
+const AGENT_VERSION: Record<string, "V1" | "V2" | "V3"> = { lecture: "V1", conversion: "V1", points: "V1", "sous-traitants": "V1", chiffrage: "V2", bible: "V2", commandes: "V3", avancements: "V3", "creation-email": "V1", nettoyage: "V2", contrats: "V3" };
 const revision = (v: string) => `Révision ${v.split(".")[1] ?? v}`;
 
 function Page() {
@@ -28,7 +28,7 @@ function Page() {
           </Link>))}</div>
         <div>
           <div className="mb-3 flex items-center justify-between"><div><h2 className="font-semibold">Règles communes</h2><p className="text-sm text-muted-foreground">Partagées par tous les agents</p></div><Button onClick={() => toast.success("Règles communes enregistrées")}>Enregistrer</Button></div>
-          <div className="grid gap-4 md:grid-cols-2"><MargesTable /><TauxTable /></div>
+          <div className="grid gap-4 md:grid-cols-2"><ReglesCommunes /><MargesTable /></div>
         </div>
       </div>
     </div>
