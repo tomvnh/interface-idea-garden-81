@@ -78,7 +78,7 @@ export interface Line {
   source: string; sourceDate: string; conf: Conf; refs: Ref[]; valide: boolean;
 }
 
-const RATE = 52;
+export const RATE = 52;
 function mk(id: string, designation: string, unite: string, qte: number, pu: number | null, conf: Conf, source: string, sourceDate: string, refs: Ref[], sousTraite = false): Line {
   const lot = Number(id.split(".")[0]);
   let fourniture: number | null = null, heures: number | null = null, st: number | null = null;
@@ -110,10 +110,43 @@ export const METRE: Line[] = [
 export const LINE_REASONS: Record<string, string> = {
   "1.6": "Isolation PUR : prix de 2023",
   "2.1": "Châssis aluminium : offre approchée, dimensions différentes du métré",
-  "3.4": "Carrelage : prix de plus de 18 mois, format du CSC à confirmer",
+  "3.4": "Carrelage : prix de plus de 12 mois, format du CSC à confirmer",
   "3.2": "Faux plafond acoustique : aucun poste comparable dans la Bible, à chiffrer manuellement",
   "2.2": "Porte d'entrée : offre attendue",
 };
+
+/** Phases du devis Derey (codes de l'onglet « Rentabilité chantier »). */
+export const PHASES = [
+  { code: "TERR", nom: "Terrassements" }, { code: "GO", nom: "Gros œuvre" }, { code: "BETON", nom: "Béton" }, { code: "MENEX", nom: "Menuiseries extérieures" },
+  { code: "TOIT", nom: "Toiture" }, { code: "ELECT", nom: "Électricité" }, { code: "SANI", nom: "Sanitaire" }, { code: "CHAUFF", nom: "Chauffage" },
+  { code: "PLAF", nom: "Plafonnage" }, { code: "CARR", nom: "Chapes et carrelages" }, { code: "PEINT", nom: "Peinture" },
+];
+/** Phase Derey de chaque ligne du métré. */
+export const PHASE_LIGNE: Record<string, string> = { "1.1": "TERR", "1.2": "BETON", "1.3": "BETON", "1.4": "GO", "1.5": "BETON", "1.6": "GO", "2.1": "MENEX", "2.2": "MENEX", "2.3": "MENEX", "3.1": "PLAF", "3.2": "PLAF", "3.3": "CARR", "3.4": "CARR", "3.5": "PEINT", "3.6": "CARR" };
+/** Chantiers de référence proposés au deviseur, et leurs prix par ligne du métré. */
+export const CHANTIERS_REFERENCE = ["Brassine 72 · 2025", "Molière 64 · 2025", "Luthéal · 2025", "Saules 18 · 2025", "Clos des Lilas · 2024"];
+export const PRIX_CHANTIERS_REF: Record<string, Record<string, number>> = {
+  "Brassine 72 · 2025": { "1.6": 27.8, "3.4": 61.5 },
+  "Molière 64 · 2025": { "1.6": 27.2, "3.2": 68 },
+  "Luthéal · 2025": { "3.4": 60, "3.1": 19.9 },
+  "Saules 18 · 2025": { "1.1": 30.5, "3.5": 10.8 },
+  "Clos des Lilas · 2024": { "1.5": 81, "3.6": 15 },
+};
+/** Écarts relevés entre le bordereau et le cahier des charges. */
+export const ECARTS_CSC = [{ ligne: "2.1", texte: "Art. 4.3 : triple vitrage imposé, vérifier le prix des châssis" }];
+/** Envois du devis à l'architecte, rangés dans « 04 Envois architecte ». */
+export interface Envoi { n: number; date: string; resume: string }
+export const ENVOIS_INITIAUX: Envoi[] = [
+  { n: 1, date: "05/02/2027", resume: "Première remise de prix." },
+  { n: 2, date: "09/02/2027", resume: "Gros œuvre : marge revue et deux quantités de terrassement corrigées, total en baisse de 1 240,00 €." },
+  { n: 3, date: "12/02/2027", resume: "Menuiseries : offre Alu Concept intégrée, châssis passés de 598,00 à 640,00 €/m². Triple vitrage suite à la révision B du cahier des charges." },
+];
+export const emailArchitecte = (architecte: string) => `contact@${architecte.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "")}.exemple.be`;
+/** Dix derniers devis compilés par l'IA pour constituer la Bible. */
+export const DEVIS_COMPILES = [
+  ["Brassine 72", "2026-11-20"], ["Molière 64", "2026-10-08"], ["Luthéal", "2026-09-15"], ["Saules 18", "2026-07-02"], ["Fonsny 41", "2026-05-27"],
+  ["Clos des Lilas", "2026-04-14"], ["Rue Royale 210", "2026-02-19"], ["Avenue Albert 9", "2025-12-03"], ["Drève du Duc", "2025-10-22"], ["Chaussée de Binche 88", "2025-09-05"],
+].map(([chantier, date]) => ({ chantier: chantier ?? "", date: date ?? "", statut: "Importé" }));
 
 export type PointType = "Lacune" | "Point flou" | "Question à l'architecte";
 export const POINTS: { id: string; type: PointType; ref: string; texte: string; ligne?: string }[] = [
@@ -188,12 +221,27 @@ export interface BibleItem {
   id: string; lot: string; code: string; designation: string; unite: string;
   fourniture: number; heures: number; st: number; revient: number; vente: number;
   source: string; date: string; utilisations: number;
+  /** Code de phase Derey. */
+  phase: string;
+}
+const PHASE_CODE: Record<string, string> = { TER: "TERR", BET: "BETON", MAC: "GO", ISO: "GO", MEN: "MENEX", PIE: "MENEX", PLA: "PLAF", CHA: "CARR", CAR: "CARR", PEI: "PEINT", ELE: "ELECT", CHF: "CHAUFF" };
+export interface PrixChantier { chantier: string; date: string; pu: number; heures: number; materiaux: number }
+const CH_BIBLE = ["Brassine 72", "Molière 64", "Luthéal", "Saules 18", "Fonsny 41", "Clos des Lilas", "Rue Royale 210"];
+/** Prix relevés par chantier pour un poste de la Bible (5 au plus, du plus récent au plus ancien). */
+export function prixParChantier(b: BibleItem): PrixChantier[] {
+  const seed = b.code.charCodeAt(0) + b.code.charCodeAt(b.code.length - 1);
+  const r = (n: number) => Math.round(n * 100) / 100;
+  return Array.from({ length: Math.min(5, b.utilisations) }, (_, i) => {
+    const k = 1 - i * 0.025 + (((seed + i * 7) % 5) - 2) * 0.006;
+    const d = new Date(b.date); d.setUTCMonth(d.getUTCMonth() - i * 5);
+    return { chantier: CH_BIBLE[(seed + i) % CH_BIBLE.length] ?? "", date: d.toISOString().slice(0, 10), pu: r(b.vente * k), heures: r(b.heures * k), materiaux: r(b.fourniture * k) };
+  });
 }
 const B = (lot: string, code: string, designation: string, unite: string, vente: number, date: string, source: string, util: number, stShare = 0): BibleItem => {
   const revient = Math.round((vente / 1.13) * 100) / 100;
   const st = Math.round(revient * stShare * 100) / 100;
   const rest = revient - st;
-  return { id: code.toLowerCase(), lot, code, designation, unite, fourniture: Math.round(rest * 0.45 * 100) / 100, heures: Math.round(((rest * 0.55) / 52) * 100) / 100, st, revient, vente, source, date, utilisations: util };
+  return { id: code.toLowerCase(), lot, code, designation, unite, fourniture: Math.round(rest * 0.45 * 100) / 100, heures: Math.round(((rest * 0.55) / 52) * 100) / 100, st, revient, vente, source, date, utilisations: util, phase: PHASE_CODE[code.slice(0, 3)] ?? "GO" };
 };
 export const BIBLE: BibleItem[] = [
   B("Gros œuvre", "TER-002", "Déblai mécanique", "m³", 32, "2026-03-10", "Analyse prix de revient", 24),

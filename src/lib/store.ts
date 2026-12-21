@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { CHANTIERS, COMMANDES, DEVIS_HIST, DOSSIERS, LISTES_A_ENVOYER, LOTS, METRE, MONTANTS_DOSSIERS, OFFRES_RETENUES, PILOTAGE_TODAY, offresPour, type Chantier, type Commande, type OffreRetenue, type StatutCommande, type DevisHist, type Dossier, type Line, type ListeValidee, type Statut } from "@/data/mock";
+import { CHANTIERS, COMMANDES, DEVIS_HIST, DOSSIERS, LISTES_A_ENVOYER, LOTS, METRE, MONTANTS_DOSSIERS, OFFRES_RETENUES, PILOTAGE_TODAY, offresPour, type Chantier, type Commande, type OffreRetenue, type StatutCommande, type DevisHist, type Dossier, type Envoi, type Line, type ListeValidee, type Statut } from "@/data/mock";
 import { nowStr } from "@/lib/format";
 import { prochainNumero } from "@/lib/dossiers";
 import { EXERCICE_OFFRES } from "@/data/mock";
@@ -21,6 +21,9 @@ interface State {
   setListeAEnvoyer: (dossierId: string, lot: string, aEnvoyer: boolean) => void;
   /** Crée le dossier avec le prochain numéro d'offre, renvoie son id. */
   addDossier: (d: Omit<Dossier, "id" | "numero" | "etape" | "points">) => string;
+  /** Envois à l'architecte par dossier, une fois qu'un nouvel envoi a été fait. */
+  envois: Record<string, Envoi[]>;
+  setEnvois: (id: string, envois: Envoi[]) => void;
   /** Points d'attention marqués « Traité », par dossier. */
   pointsTraites: Record<string, string[]>;
   togglePointTraite: (id: string, pointId: string) => void;
@@ -57,6 +60,8 @@ export const useStore = create<State>((set, get) => ({
   toggleColonne: (statut) => set((s) => ({ colonnesRepliees: s.colonnesRepliees.includes(statut) ? s.colonnesRepliees.filter((x) => x !== statut) : [...s.colonnesRepliees, statut] })),
   listesAEnvoyer: LISTES_A_ENVOYER,
   setListeAEnvoyer: (dossierId, lot, aEnvoyer) => set((s) => { const reste = s.listesAEnvoyer.filter((l) => !(l.dossierId === dossierId && l.lot === lot)); return { listesAEnvoyer: aEnvoyer ? [...reste, { dossierId, lot }] : reste }; }),
+  envois: {},
+  setEnvois: (id, envois) => set((s) => ({ envois: { ...s.envois, [id]: envois } })),
   pointsTraites: {},
   togglePointTraite: (id, pointId) => set((s) => { const cur = s.pointsTraites[id] ?? []; return { pointsTraites: { ...s.pointsTraites, [id]: cur.includes(pointId) ? cur.filter((x) => x !== pointId) : [...cur, pointId] } }; }),
   addDossier: (d) => {

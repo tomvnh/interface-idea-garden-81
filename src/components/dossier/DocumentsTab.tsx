@@ -1,14 +1,16 @@
 import { useState } from "react";
 import { ChevronRight, ExternalLink, FileSpreadsheet, FileText, Folder, FolderOpen, Mail, Map, Sparkles, Upload } from "lucide-react";
 import { toast } from "sonner";
-import type { Dossier } from "@/data/mock";
+import { ENVOIS_INITIAUX, type Dossier, type Envoi } from "@/data/mock";
+import { nomFichierEnvoi } from "@/lib/chiffrage";
+import { useStore } from "@/lib/store";
 
 type Fichier = { nom: string; type: "excel" | "pdf" | "plan"; taille: string; date: string };
 type Dossierf = { nom: string; fichiers: Fichier[]; sous?: Dossierf[] };
 const ICON = { excel: FileSpreadsheet, pdf: FileText, plan: Map };
 const RECU = "01 Dossier reçu pour appel d'offres";
 
-function arborescence(nom: string): Dossierf[] {
+function arborescence(nom: string, envois: Envoi[]): Dossierf[] {
   const n = nom.replace(/ /g, "_");
   return [
     { nom: RECU, fichiers: [
@@ -28,7 +30,7 @@ function arborescence(nom: string): Dossierf[] {
       { nom: "Offre_Alu_Concept.xlsx", type: "excel", taille: "46 Ko", date: "08/02/2027" },
       { nom: "Offre_Chassis_Delvaux.pdf", type: "pdf", taille: "640 Ko", date: "10/02/2027" },
     ] },
-    { nom: "04 Envois architecte", fichiers: [] },
+    { nom: "04 Envois architecte", fichiers: envois.map((e): Fichier => ({ nom: nomFichierEnvoi(nom, e.n), type: "excel", taille: "198 Ko", date: e.date })) },
   ];
 }
 
@@ -41,7 +43,8 @@ const EMAILS = [
 
 export function DocumentsTab({ dossier }: { dossier: Dossier }) {
   const [ajoutes, setAjoutes] = useState<Fichier[]>([]);
-  const tree = arborescence(dossier.nom).map((d) => (d.nom === RECU ? { ...d, fichiers: [...d.fichiers, ...ajoutes] } : d));
+  const envois = useStore((s) => s.envois[dossier.id]) ?? ENVOIS_INITIAUX;
+  const tree = arborescence(dossier.nom, envois).map((d) => (d.nom === RECU ? { ...d, fichiers: [...d.fichiers, ...ajoutes] } : d));
   const add = (files: FileList | null) => {
     if (!files?.length) return;
     setAjoutes((a) => [...a, ...Array.from(files).map((f): Fichier => ({ nom: f.name, type: /\.xlsx?$/i.test(f.name) ? "excel" : f.name.toLowerCase().includes("plan") ? "plan" : "pdf", taille: `${Math.max(1, Math.round(f.size / 1024))} Ko`, date: "13/02/2027" }))]);
